@@ -122,7 +122,12 @@ function bodyPics(main = [], sec = [], h = 220) {
     return `<div class="bfig" style="height:${h}px"><img src="img/body/base_${sd}.png" alt="">${sec.filter(m => has(m) && !main.includes(m)).map(m => `<img class="sec" src="img/body/o_${m}.png" alt="">`).join('')}${main.filter(has).map(m => `<img src="img/body/o_${m}.png" alt="">`).join('')}</div>`; };
   return `<div class="bfigs">${side('f')}${side('b')}</div>`;
 }
-const mTile = (m, n, on, act, extra = '') => `<button class="ptile${on ? ' on' : ''}" data-a="${act}" data-m="${m}" ${extra}>${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : `<span class="noimg">${m ? n.slice(0, 1) : 'All'}</span>`}<b>${n}</b></button>`;
+const MICON = {
+  cardio: SV('<path d="M24 40S7 30 7 18a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 12-17 22-17 22z"/><path d="M11 24h8l3-5 4 9 3-4h8"/>'),
+  full_body: SV('<circle cx="24" cy="8" r="4"/><path d="M24 13v15M12 16l12 4 12-4M24 28l-6 14M24 28l6 14"/>'),
+  other: SV('<circle cx="12" cy="24" r="3" fill="currentColor"/><circle cx="24" cy="24" r="3" fill="currentColor"/><circle cx="36" cy="24" r="3" fill="currentColor"/>'),
+};
+const mTile = (m, n, on, act, extra = '') => `<button class="ptile${on ? ' on' : ''}" data-a="${act}" data-m="${m}" ${extra}>${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : `<span class="eqi">${MICON[m] || MICON.other}</span>`}<b>${n}</b></button>`;
 function setExNote(id, val) {
   if (!S.exercises[id]) { const b = getEx(id); S.exercises[id] = {...b, custom: false, libRef: LIBMAP[id] ? id : b.libRef}; }
   S.exercises[id].note = val; S.exercises[id].noteEdited = true;
@@ -262,7 +267,7 @@ function openDay(ds) {
   openSheet(`<div class="sheethead"><span></span><b>${fmtLong(ds)}</b><button class="link" data-a="close">Close</button></div>
     ${ws.length ? `<div class="list">${ws.map(w => wCard(w, (w.done ? '#summary-' : '#workout-') + w.id, w.done ? '' : (ds > today() ? 'Planned' : 'Continue'))).join('')}</div>` : `<p class="mute">No workout on this day.</p>`}
     <div class="sec-title">${ds > today() ? 'Plan a workout' : 'Add a workout'}</div>
-    <div class="start">${Object.entries(TYPES).map(([k, t]) => `<button class="t-${k}" data-a="new" data-t="${k}" data-d="${ds}" style="min-height:56px;font-size:16px"><div class="plus">+</div><div>${t.name} Workout</div></button>`).join('')}</div>`);
+    <div class="start">${Object.entries(TYPES).map(([k, t]) => `<button class="t-${k}" data-a="new" data-t="${k}" data-d="${ds}"><div class="plus">+</div><div>${t.name} Workout</div></button>`).join('')}</div>`);
 }
 function wCard(w, href, extra) {
   return `<a class="card" href="${href}"><span class="dot t-${w.type}"></span><div class="wk"><b>${esc(w.title || TYPES[w.type].name)}</b><span class="mute small">${fmtLong(w.date)} · ${w.exercises.length} exercises · ${nSets(w)} sets</span></div>${extra ? `<span class="tag">${extra}</span>` : '<span class="chev">›</span>'}</a>`;
@@ -276,9 +281,9 @@ function vWorkout(id) {
   setTop(wTitle(w), {back: w.done ? '#summary-' + w.id : '#home', act: `<button class="link" data-a="savew">Save</button>`});
   let h = `<div class="wmeta"><input id="wtitle" data-in="wtitle" value="${esc(w.title)}" aria-label="Workout name"><input id="wdate" type="date" data-in="wdate" value="${esc(w.date)}" aria-label="Date"></div>`;
   h += w.exercises.map((e, i) => exBlock(w, e, i)).join('');
-  h += `<button class="btn" data-a="pick" style="margin-top:14px">+ Add exercise</button>`;
-  h += `<button class="btn sec" data-a="savew" style="margin-top:10px">Save workout</button>`;
-  h += `<button class="btn danger" data-a="delw" style="margin-top:6px">Delete workout</button>`;
+  h += `<button class="btn" data-a="pick">+ Add exercise</button>`;
+  h += `<button class="btn sec" data-a="savew">Save workout</button>`;
+  h += `<button class="btn danger" data-a="delw">Delete workout</button>`;
   view.innerHTML = h;
   view.querySelectorAll('textarea.note').forEach(grow);
 }
@@ -339,15 +344,15 @@ function openPicker(w) {
     <input class="search" id="pq" data-in="pq" type="search" placeholder="Search exercise" autocomplete="off">
     <div class="filters" id="pfilters">${pFilters()}</div></div><div id="pfpanel"></div>
     <div id="plist"></div>
-    <div style="position:sticky;bottom:0;padding:10px 0;background:var(--bg)"><button class="btn" data-a="addsel" id="addsel" hidden>Add</button></div>`, 'tall');
+    <div class="addbar" id="addbar" hidden><button class="btn" data-a="addsel" id="addsel">Add</button></div>`, 'tall');
   pickList();
 }
 function pFilters(c = sheetCtx, p = 'p') {
   return `<button class="fbtn${c.eq ? ' set' : ''}${c.f === 'eq' ? ' open' : ''}" data-a="${p}f" data-f="eq">${c.eq ? EQNAME[c.eq] : 'Equipment'} ${c.f === 'eq' ? '▴' : '▾'}</button><button class="fbtn${c.m ? ' set' : ''}${c.f === 'm' ? ' open' : ''}" data-a="${p}f" data-f="m">${c.m ? MNAME[c.m] : 'Muscles'} ${c.f === 'm' ? '▴' : '▾'}</button>`;
 }
 function pPanel(c = sheetCtx, p = 'p') {
-  if (c.f === 'eq') return `<div class="ptiles">${[['', 'All equipment']].concat(EQUIP.map(q => [q, EQNAME[q]])).map(([q, n]) => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}">${q ? `<span class="eqi">${EQICON[q]}</span>` : '<span class="noimg">All</span>'}<b>${n}</b></button>`).join('')}</div>`;
-  if (c.f === 'm') return `<div class="ptiles">${mTile('', 'All muscles', !c.m, p + 'm')}${MUSCLES.flatMap(([, l]) => l).map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`;
+  if (c.f === 'eq') return `<div class="panel"><button class="pall${c.eq ? '' : ' on'}" data-a="${p}eq" data-q="">All equipment</button><div class="ptiles">${EQUIP.map(q => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div></div>`;
+  if (c.f === 'm') return `<div class="panel"><button class="pall${c.m ? '' : ' on'}" data-a="${p}m" data-m="">All muscles</button>${MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
   return '';
 }
 function chips(sel) {
@@ -372,7 +377,7 @@ function pickList() {
   if (mine.length) h += `<div class="sec-title">Your exercises</div>` + mine.map(e => exRow(e, c.sel.includes(e.id))).join('');
   if (!mine.length && !lib.length) h += `<div class="empty">Nothing found. Tap Create to add “${esc(c.q)}”.</div>`;
   $('#plist').innerHTML = h;
-  const b = $('#addsel'); b.hidden = !c.sel.length; b.textContent = `Add ${c.sel.length} exercise${c.sel.length > 1 ? 's' : ''}`;
+  const b = $('#addsel'); $('#addbar').hidden = !c.sel.length; b.textContent = `Add ${c.sel.length} exercise${c.sel.length > 1 ? 's' : ''}`;
 }
 
 /* ---------- Exercise create / edit ---------- */
@@ -398,8 +403,8 @@ function drawExForm() {
     <label class="f">Equipment</label><div class="ptiles">${EQUIP.map(q => `<button class="ptile${d.equipment === q ? ' on' : ''}" data-a="eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div>
     <div id="attbox">${attBox(d)}</div>
     <label class="f">Main muscles</label>${grid('muscles')}
-    <details style="margin-top:14px"><summary class="mute" style="font-weight:600">Secondary muscles (optional)</summary>${grid('secondary')}</details>
-    ${sheetCtx.id && S.exercises[sheetCtx.id] && !usedCount()[sheetCtx.id] ? `<button class="btn danger" data-a="delex" style="margin-top:18px">Delete exercise</button>` : ''}`);
+    <details class="more2"><summary class="mute" style="font-weight:600">Secondary muscles (optional)</summary>${grid('secondary')}</details>
+    ${sheetCtx.id && S.exercises[sheetCtx.id] && !usedCount()[sheetCtx.id] ? `<button class="btn danger" data-a="delex">Delete exercise</button>` : ''}`);
 }
 async function shrink(file) {
   if (file.type === 'image/gif' || file.size < 350000) return file; // keep GIF animation
@@ -443,7 +448,7 @@ function vSummary(id) {
     ex.muscles.forEach(m => { (groups[m] = groups[m] || {sets: 0, items: []}); groups[m].sets += sets.length; groups[m].items.push({ex, e, sets}); });
   });
   const order = Object.entries(groups); // in the order the muscles were first trained
-  let h = `<p class="mute" style="margin:4px 0 0"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>`;
+  let h = `<p class="mute meta"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>`;
   h += `<h2>Muscles trained</h2><div class="mtiles">` + order.map(([m, g], k) => `<button class="mtile${k ? '' : ' on'}" data-a="msel" data-m="${m}">${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : muscleIcon(m, 90)}<b>${MNAME[m]}</b><span>${g.items.length} exercise${g.items.length > 1 ? 's' : ''}</span></button>`).join('') + `</div>`;
   h += order.map(([m, g], k) => `<div class="mus mpanel" data-m="${m}"${k ? ' hidden' : ''}><h4>${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
     g.items.map(({ex, sets}) => { const b = best(sets); return `<li class="exli"><a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a><a href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><span>${sets.length} × ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
@@ -460,7 +465,7 @@ function vSummary(id) {
   if (cmp.length) {
     h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div></div><div class="cmpr">${spark(c.vals, c.d > 0 ? 'var(--good)' : c.d < 0 ? 'var(--bad)' : 'var(--warn)')}<span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div></div>`).join('') + `</div>`;
   }
-  h += `<button class="btn sec" data-a="editw" style="margin-top:16px">Edit workout</button><a class="btn ghost" href="#insights-${w.type}" style="margin-top:6px">See ${TYPES[w.type].name.toLowerCase()} insights</a>`;
+  h += `<button class="btn sec" data-a="editw">Edit workout</button><a class="btn ghost" href="#insights-${w.type}">See ${TYPES[w.type].name.toLowerCase()} insights</a>`;
   view.innerHTML = h;
 }
 function lastWeighted(exId, beforeW) {
@@ -557,16 +562,16 @@ function vInsights(type) {
   h += `<h2>Highlights</h2><div class="ins">${notes.length ? notes.map(([c, t, ex, m]) => `<div class="insight"><i style="background:${c}"></i>${ex ? `<a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a>` : m && MPIC.has(m) ? `<img class="thumb" src="img/muscles/${m}.png" alt="">` : ''}<p>${t}</p></div>`).join('') : '<p class="mute">Log a couple more workouts to see trends.</p>'}</div>`;
 
   // ---- progress list
-  h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog pimg" href="#exercise-${esc(p.id)}" style="color:inherit">${thumb(p.ex)}<div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d > 0 ? 'var(--good)' : p.d < 0 ? 'var(--bad)' : 'var(--warn)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
+  h += `<h2>Progress by exercise</h2><p class=\"lead\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog pimg" href="#exercise-${esc(p.id)}" style="color:inherit">${thumb(p.ex)}<div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d > 0 ? 'var(--good)' : p.d < 0 ? 'var(--bad)' : 'var(--warn)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
 
   // ---- heatmap muscles x workouts
   const rows = allM.sort((a, b) => mPer.reduce((s, c) => s + (c[b] || 0), 0) - mPer.reduce((s, c) => s + (c[a] || 0), 0));
   const mxc = Math.max(1, ...mPer.flatMap(c => Object.values(c)));
-  h += `<h2>Muscles per workout</h2><p class="mute small" style="margin-top:-4px">Number of exercises that target each muscle.</p><div class="ins heat"><table><thead><tr><th></th>${ws.map(w => `<th>${fmtD(w.date)}</th>`).join('')}</tr></thead><tbody>` +
+  h += `<h2>Muscles per workout</h2><p class="lead">Number of exercises that target each muscle.</p><div class="ins heat"><table><thead><tr><th></th>${ws.map(w => `<th>${fmtD(w.date)}</th>`).join('')}</tr></thead><tbody>` +
     rows.map(m => `<tr><td class="m">${MPIC.has(m) ? `<img class="hpic" src="img/muscles/${m}.png" alt="">` : ''}<span class="dot" style="background:${MCOL[m]};display:inline-block;margin-right:6px"></span>${MNAME[m]}</td>${mPer.map((c, ci) => { const v = c[m] || 0; return `<td ${v ? `data-a="openw" data-id="${esc(ws[ci].id)}"` : ''} style="background:${v ? `color-mix(in srgb,${MCOL[m]} ${25 + 75 * v / mxc}%,transparent)` : 'var(--card2)'};color:${v / mxc > .5 ? onCol(MCOL[m]) : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('') + `</tbody></table></div>`;
 
   // ---- region balance
-  if (type !== 'glutes') h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="mute small" style="margin-top:-4px">Working sets per area in each workout.</p><div class="ins bars"><div class="regs">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, ms, c]) => `<div class="reg"><div class="rpics">${ms.filter(m => MPIC.has(m)).map(m => `<img src="img/muscles/${m}.png" alt="" title="${MNAME[m]}">`).join('')}</div><span><i style="background:${c}"></i>${n}</span></div>`).join('')}</div>` +
+  if (type !== 'glutes') h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="lead">Working sets per area in each workout.</p><div class="ins bars"><div class="regs">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, ms, c]) => `<div class="reg"><div class="rpics">${ms.filter(m => MPIC.has(m)).map(m => `<img src="img/muscles/${m}.png" alt="" title="${MNAME[m]}">`).join('')}</div><span><i style="background:${c}"></i>${n}</span></div>`).join('')}</div>` +
     regPer.map((r, i) => { const t = r.reduce((a, b) => a + b, 0) || 1; return `<div class="b"><span>${fmtD(ws[i].date)}</span><div class="track">${r.map((v, k) => v ? `<span style="width:${v / t * 100}%;background:${regs[k][2]};color:${onCol(regs[k][2])}">${v}</span>` : '').join('')}</div></div>`; }).join('') +
     `<div class="legend">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, , c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div></div>`;
 
@@ -604,7 +609,7 @@ function vExercise(id) {
   if (hist.length) {
     const b = Math.max(...vals);
     h += `<div class="big"><div><b>${hist.length}</b><span>sessions</span></div><div><b>${weighted ? kg(b) : b}</b><span>${weighted ? 'best kg' : 'best reps'}</span></div><div><b>${deltaNum(vals[vals.length - 1] - vals[0])}</b><span>since first</span></div></div>`;
-    if (vals.length > 1) h += `<div class="ins" style="padding:14px">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
+    if (vals.length > 1) h += `<div class="ins">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
     h += `<h2>History</h2>` + hist.slice().reverse().map(({w, e}) => `<div class="mus hist"><a class="hhead" href="#summary-${esc(w.id)}"><span class="dot t-${w.type}"></span><span class="ht"><b>${esc(wTitle(w))}</b><small>${fmtLong(w.date)}</small></span><span class="chev">›</span></a>${e.note ? `<p class="small mute" style="margin:0 0 6px;white-space:pre-wrap">${esc(e.note)}</p>` : ''}<table class="htab"><colgroup><col><col><col></colgroup><thead><tr><th>Set</th><th>Weight</th><th>${ex.track === 'time' || e.sets.some(s => s.t != null) ? 'Time' : 'Reps'}</th></tr></thead><tbody>${e.sets.filter(s => filled(s)).map((s, j) => `<tr><td>${j + 1}</td><td>${s.w ? kg(s.w) + ' kg' : '–'}</td><td>${s.t != null ? fmtT(s.t) : s.r ?? (s.x ? 'done' : '–')}</td></tr>`).join('')}</tbody></table></div>`).join('');
   } else h += `<div class="empty">Not done yet.</div>`;
   view.innerHTML = h;
@@ -627,8 +632,8 @@ function openSettings() {
   openSheet(`<div class="sheethead"><span></span><b>Backup</b><button class="link" data-a="close">Done</button></div>
     <p>Your workouts are stored only on this phone. Export a backup now and then (e.g. to Files or iCloud Drive) so nothing is lost if Safari data is cleared.</p>
     <button class="btn" data-a="export">Export backup</button>
-    <label class="btn sec" style="margin-top:10px">Import backup<input type="file" accept="application/json,.json" data-in="import" hidden></label>
-    <p class="small mute" style="margin-top:18px">${S.workouts.length} workouts · ${Object.keys(S.exercises).length} of your exercises · ${Object.keys(LIBMAP).length} library exercises.<br>Library photos: free-exercise-db (public domain). Drawings: Everkinetic (CC BY-SA 4.0).</p>`);
+    <label class="btn sec">Import backup<input type="file" accept="application/json,.json" data-in="import" hidden></label>
+    <p class="small mute foot">${S.workouts.length} workouts · ${Object.keys(S.exercises).length} of your exercises · ${Object.keys(LIBMAP).length} library exercises.<br>Library photos: free-exercise-db (public domain). Drawings: Everkinetic (CC BY-SA 4.0).</p>`);
 }
 async function exportData() {
   const imgs = {};
@@ -679,14 +684,14 @@ document.addEventListener('click', async ev => {
       sheetCtx = {kind: 'wmenu', id: ww.id};
       openSheet(`<div class="sheethead"><span></span><b>${esc(ww.title || TYPES[ww.type].name)}</b><button class="link" data-a="close">Close</button></div>
         <button class="btn sec" data-a="dupw">Duplicate</button>
-        <button class="btn sec" data-a="editw" style="margin-top:8px">Edit</button>`);
+        <button class="btn sec" data-a="editw">Edit</button>`);
       break;
     }
     case 'dupw': {
       const ww = getW(sheetCtx.id);
       openSheet(`<div class="sheethead"><button class="link" data-a="wmenu">Back</button><b>Duplicate workout</b><span style="min-width:40px"></span></div>
         <label class="f" for="dupdate">Date for the copy</label><input class="inp" id="dupdate" type="date" value="${today()}">
-        <button class="btn" data-a="dupgo" style="margin-top:14px">Duplicate ${esc(fmtD(ww.date))} workout</button>`);
+        <button class="btn" data-a="dupgo">Duplicate ${esc(fmtD(ww.date))} workout</button>`);
       break;
     }
     case 'dupgo': {
@@ -702,9 +707,9 @@ document.addEventListener('click', async ev => {
       sheetCtx = {kind: 'exmenu', i};
       openSheet(`<div class="sheethead"><span></span><b>${esc(getEx(w.exercises[i].ex).name)}</b><button class="link" data-a="close">Close</button></div>
         <button class="btn sec" data-a="mv" data-d="-1" ${i ? '' : 'disabled'}>Move up</button>
-        <button class="btn sec" data-a="mv" data-d="1" style="margin-top:8px" ${i < w.exercises.length - 1 ? '' : 'disabled'}>Move down</button>
-        <button class="btn sec" data-a="dupex" style="margin-top:8px">Duplicate</button>
-        <button class="btn danger" data-a="rmex" style="margin-top:8px">Remove from workout</button>`);
+        <button class="btn sec" data-a="mv" data-d="1" ${i < w.exercises.length - 1 ? '' : 'disabled'}>Move down</button>
+        <button class="btn sec" data-a="dupex">Duplicate</button>
+        <button class="btn danger" data-a="rmex">Remove from workout</button>`);
       break;
     }
     case 'mv': { const i = c.i, j = i + +el.dataset.d; [w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; save(); closeSheet(); render(); break; }
