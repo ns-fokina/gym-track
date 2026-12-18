@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION when app files change.
-const VERSION = 'gt-v4';
+const VERSION = 'gt-v5';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'data/library.js', 'data/bodymap.js', 'data/seed.js', 'manifest.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'gt-img').map(k => caches.delete(k)))).then(() => self.clients.claim())); });

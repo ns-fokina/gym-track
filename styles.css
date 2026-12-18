@@ -176,3 +176,14 @@ label.f{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:16
 .day.has{color:#fff}
 .day.today{outline:2px solid var(--ink);outline-offset:1px}
 .legend i{display:inline-block}
+
+.nrow{display:flex;align-items:flex-start;gap:6px;margin:8px 12px 0}
+.nrow .nic{flex:none;color:var(--mute);padding-top:8px;line-height:0}
+.nrow .note{margin:0;width:auto;flex:1;white-space:pre-wrap}
+.nrow + .nrow{margin-top:6px}
+.mpimg{width:44px;height:88px;flex:none;display:inline-grid;place-items:center;background:#fff;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.mpimg img{height:84px;width:auto;display:block}
+.exnote{display:flex;gap:8px;align-items:flex-start;background:var(--card2);border-radius:12px;padding:10px 12px;margin:12px 0;color:var(--mute)}
+.exnote p{margin:0;white-space:pre-wrap;color:var(--ink);font-size:15px}
+textarea.inp{resize:vertical;min-height:70px;font:inherit}
+.exnote svg,.nrow svg{flex:none;width:20px;height:20px}
