@@ -49,3 +49,15 @@ if __name__=='__main__':
     sheet.save('/tmp/sheet.png')
     for n in M: render(n).save(f'/home/user/mus/{n}.png')
     print(lat_bottom,trap_y)
+
+def overlays(outdir):
+    import os
+    os.makedirs(outdir, exist_ok=True)
+    for side, box in (('f', (35,30,258,615)), ('b', (362,30,585,615))):
+        Image.fromarray(base.astype('uint8')).crop(box).quantize(64).save(f'{outdir}/base_{side}.png', optimize=True)
+    for n, (side, m) in M.items():
+        m = ndimage.binary_dilation(m, iterations=1) & (base.mean(-1) > 205) | m
+        box = (35,30,258,615) if side == 'f' else (362,30,585,615)
+        a = np.zeros((H, W, 4), 'uint8'); a[m] = [214, 40, 40, 255]
+        name = {'abs': 'abdominals'}.get(n, n)
+        Image.fromarray(a).crop(box).save(f'{outdir}/o_{name}.png', optimize=True)

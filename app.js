@@ -91,6 +91,34 @@ async function loadImg(key) {
 const ICON_NOTE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>`;
 const ICON_EXNOTE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h9l4 4v5"/><path d="M14 3v4h4M5 3v18h6M8 10h6"/><path d="M13 18h8M14.5 15.5v5M19.5 15.5v5M12.5 17v2M21.5 17v2"/></svg>`;
 const MPIC = new Set(['abdominals','biceps','chest','forearms','lats','lower_back','neck','shoulders','traps','triceps','upper_back','abductors','adductors','calves','glutes','hamstrings','quadriceps']);
+const SV = (p, sw = 2.2) => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const EQICON = {
+  none: SV('<circle cx="24" cy="9" r="4"/><path d="M24 14v15M14 20l10 3 10-3M24 29l-7 12M24 29l7 12"/>'),
+  barbell: SV('<path d="M4 24h40"/><rect x="9" y="14" width="5" height="20" rx="1.5"/><rect x="34" y="14" width="5" height="20" rx="1.5"/><rect x="5" y="18" width="4" height="12" rx="1"/><rect x="39" y="18" width="4" height="12" rx="1"/>'),
+  dumbbell: SV('<path d="M16 24h16"/><rect x="8" y="15" width="8" height="18" rx="2.5"/><rect x="32" y="15" width="8" height="18" rx="2.5"/>'),
+  kettlebell: SV('<path d="M17 18a7 7 0 0 1 14 0"/><path d="M15 18h18"/><circle cx="24" cy="30" r="11"/>'),
+  machine: SV('<path d="M8 42V6h26v36M8 42h32M34 10h6v8"/><rect x="13" y="22" width="10" height="16" rx="1"/><path d="M13 26h10M13 30h10M13 34h10M18 6v16"/>'),
+  plate: SV('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4"/><circle cx="24" cy="24" r="11" stroke-dasharray="3 4"/>'),
+  'resistance band': SV('<path d="M10 14c0-5 6-6 8-2l6 12 6 12c2 4 8 3 8-2"/><path d="M10 14c0 5 4 8 8 10l12 0c4 2 8 5 8 10"/>'),
+};
+const ATT = [['rope', 'Triceps rope'], ['double_d', 'Double D handle'], ['stirrup', 'Stirrup handle'], ['close_grip', 'Close grip (V-bar)'], ['curl_bar', 'Revolving curl bar'], ['pushdown_bar', 'Triceps pushdown bar']];
+const ATTNAME = Object.fromEntries(ATT);
+const ATTICON = {
+  rope: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15c-4 6-7 14-8 24M24 15c4 6 7 14 8 24"/><circle cx="16" cy="41" r="3" fill="currentColor"/><circle cx="32" cy="41" r="3" fill="currentColor"/>'),
+  double_d: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v5M24 14L13 22M24 14l11 8"/><path d="M8 22h10v4a5 5 0 0 1-10 0z"/><path d="M30 22h10v4a5 5 0 0 1-10 0z"/>'),
+  stirrup: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M14 38L24 15l10 23z"/><path d="M12 38h24" stroke-width="4"/>'),
+  close_grip: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15l-8 20M24 15l8 20"/><path d="M14 35l2 7M34 35l-2 7" stroke-width="4"/>'),
+  curl_bar: SV('<circle cx="24" cy="10" r="3"/><path d="M24 13v8"/><path d="M4 26h6l3-4 4 8 4-8h6l4 8 4-8 3 4h6" stroke-width="3"/>'),
+  pushdown_bar: SV('<circle cx="24" cy="8" r="3"/><path d="M24 11v9"/><path d="M5 34l19-14 19 14" stroke-width="3.5"/>'),
+};
+const MFRONT = new Set(['abdominals', 'biceps', 'chest', 'forearms', 'shoulders', 'neck', 'quadriceps', 'adductors']);
+/* body figures built from Kirill's picture: main muscles red, secondary light red */
+function bodyPics(main = [], sec = [], h = 220) {
+  const side = sd => { const has = m => MPIC.has(m) && (sd === 'f') === MFRONT.has(m);
+    return `<div class="bfig" style="height:${h}px"><img src="img/body/base_${sd}.png" alt="">${sec.filter(m => has(m) && !main.includes(m)).map(m => `<img class="sec" src="img/body/o_${m}.png" alt="">`).join('')}${main.filter(has).map(m => `<img src="img/body/o_${m}.png" alt="">`).join('')}</div>`; };
+  return `<div class="bfigs">${side('f')}${side('b')}</div>`;
+}
+const mTile = (m, n, on, act, extra = '') => `<button class="ptile${on ? ' on' : ''}" data-a="${act}" data-m="${m}" ${extra}>${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : `<span class="noimg">${m ? n.slice(0, 1) : 'All'}</span>`}<b>${n}</b></button>`;
 function setExNote(id, val) {
   if (!S.exercises[id]) { const b = getEx(id); S.exercises[id] = {...b, custom: false, libRef: LIBMAP[id] ? id : b.libRef}; }
   S.exercises[id].note = val; S.exercises[id].noteEdited = true;
@@ -201,7 +229,7 @@ function vHome() {
     return `<button class="t-${k}" data-a="new" data-t="${k}"><div class="mpic"><img src="img/muscles/${{upper: 'lats', glutes: 'glutes', legs: 'hamstrings'}[k]}.png" alt=""></div><div class="plus">+</div><div>${t.name} Workout</div></button>`;
   }).join('') + `</div>`;
   const open = S.workouts.filter(w => !w.done).sort((a, b) => a.date < b.date ? -1 : 1);
-  if (open.length) h += `<h2>Planned and in progress</h2><div class="list">` + open.map(w => `<div class="swipe"><button class="swdel" data-a="delopen" data-id="${esc(w.id)}">Delete</button>${wCard(w, '#workout-' + w.id, w.date > today() ? 'Planned' : 'Continue')}</div>`).join('') + `</div>`;
+  if (open.length) h += `<h2>Planned and in progress</h2><div class="list">` + open.map(w => `<div class="swipe"><button class="swdel" data-a="delopen" data-id="${esc(w.id)}">Delete</button>${wCard(w, '#workout-' + w.id, w.date > today() ? 'Planned' : 'Continue').replace('class="card"', 'class="card swc"')}</div>`).join('') + `</div>`;
   // calendar
   const t = today();
   if (!calMonth) calMonth = t.slice(0, 7);
@@ -254,10 +282,12 @@ function exBlock(w, e, i) {
   const ex = getEx(e.ex);
   const lp = lastPerf(e.ex, w);
   const ph = lp ? lp.e.sets.filter(s => filled(s)) : [];
-  return `<section class="ex" data-i="${i}">
+  const atts = ex.attachments || [];
+  return `<div class="swipe exsw"><button class="swdel" data-a="rmexi" data-i="${i}">Delete</button><section class="ex swc" data-i="${i}">
     <div class="exhead">${thumb(ex)}<a class="name" href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><button class="more" data-a="exmenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
     <div class="nrow"><span class="nic" title="Exercise note, shown every time">${ICON_EXNOTE}</span><textarea class="note" rows="1" data-in="exnote" data-id="${esc(ex.id)}" placeholder="Exercise note">${esc(ex.note || '')}</textarea></div>
     <div class="nrow"><span class="nic" title="Note for this workout only">${ICON_NOTE}</span><textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Workout note">${esc(e.note || '')}</textarea></div>
+    ${atts.length ? `<div class="atts">${atts.map(a => `<button class="att${e.att === a ? ' on' : ''}" data-a="att" data-i="${i}" data-v="${a}">${ATTICON[a]}<span>${ATTNAME[a]}</span></button>`).join('')}</div>` : ''}
     ${lp ? `<div class="last">Last time, ${esc(fmtD(lp.w.date))}: ${esc(ph.map(setTxt).join(' · '))}</div>` : ''}
     <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>${ex.track === 'time' ? 'TIME' : 'REPS'}</th><th></th></tr></thead><tbody>
     ${e.sets.map((s, j) => `<tr><td class="n">${j + 1}</td>
@@ -266,7 +296,7 @@ function exBlock(w, e, i) {
       <td class="x"><button class="del" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j+1}">×</button></td></tr>`).join('')}
     </tbody></table>
     <button class="addset" data-a="addset" data-i="${i}">+ Add set</button>
-  </section>`;
+  </section></div>`;
 }
 function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
 function newWorkout(type, date) {
@@ -299,21 +329,31 @@ async function saveWorkout(w) {
 
 /* ---------- Exercise picker ---------- */
 function openPicker(w) {
-  sheetCtx = {kind: 'pick', w, q: '', m: '', sel: []};
+  sheetCtx = {kind: 'pick', w, q: '', m: '', eq: '', sel: [], f: ''};
   openSheet(`<div class="sheethead"><button class="link" data-a="close">Cancel</button><b>Add exercise</b><button class="link" data-a="createex">Create</button></div>
     <input class="search" id="pq" data-in="pq" type="search" placeholder="Search exercise" autocomplete="off">
-    <div class="chips" id="pchips">${chips('')}</div>
+    <div class="filters" id="pfilters">${pFilters()}</div><div id="pfpanel"></div>
     <div id="plist"></div>
     <div style="position:sticky;bottom:0;padding:10px 0;background:var(--bg)"><button class="btn" data-a="addsel" id="addsel" hidden>Add</button></div>`);
   pickList();
+}
+function pFilters() {
+  const c = sheetCtx;
+  return `<button class="fbtn${c.eq ? ' set' : ''}${c.f === 'eq' ? ' open' : ''}" data-a="pf" data-f="eq">${c.eq ? EQNAME[c.eq] : 'Equipment'} ▾</button><button class="fbtn${c.m ? ' set' : ''}${c.f === 'm' ? ' open' : ''}" data-a="pf" data-f="m">${c.m ? MNAME[c.m] : 'Muscles'} ▾</button>`;
+}
+function pPanel() {
+  const c = sheetCtx;
+  if (c.f === 'eq') return `<div class="ptiles">${[['', 'All equipment']].concat(EQUIP.map(q => [q, EQNAME[q]])).map(([q, n]) => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="peq" data-q="${q}">${q ? `<span class="eqi">${EQICON[q]}</span>` : '<span class="noimg">All</span>'}<b>${n}</b></button>`).join('')}</div>`;
+  if (c.f === 'm') return `<div class="ptiles">${mTile('', 'All muscles', !c.m, 'pm')}${MUSCLES.flatMap(([, l]) => l).map(([k, n]) => mTile(k, n, c.m === k, 'pm')).join('')}</div>`;
+  return '';
 }
 function chips(sel) {
   return `<button class="${!sel ? 'on' : ''}" data-a="pm" data-m="">All muscles</button>` +
     MUSCLES.flatMap(([, l]) => l).map(([k, n]) => `<button class="${sel === k ? 'on' : ''}" data-a="pm" data-m="${k}">${n}</button>`).join('');
 }
-function filterEx(list, q, m) {
+function filterEx(list, q, m, eq) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  return list.filter(e => (!m || e.muscles.includes(m)) && words.every(wd => e.name.toLowerCase().includes(wd) || (EQNAME[e.equipment] || '').toLowerCase().includes(wd)));
+  return list.filter(e => (!m || e.muscles.includes(m)) && (!eq || e.equipment === eq) && words.every(wd => e.name.toLowerCase().includes(wd) || (EQNAME[e.equipment] || '').toLowerCase().includes(wd)));
 }
 function exRow(e, sel, act = 'tog') {
   const muscles = e.muscles.map(m => MNAME[m]).join(', ');
@@ -321,10 +361,10 @@ function exRow(e, sel, act = 'tog') {
 }
 function pickList() {
   const c = sheetCtx, used = usedCount();
-  const mine = filterEx(Object.values(S.exercises), c.q, c.m).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
+  const mine = filterEx(Object.values(S.exercises), c.q, c.m, c.eq).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
   const mineIds = new Set(mine.map(e => e.id));
-  const lib = filterEx(Object.values(LIBMAP).filter(e => !S.exercises[e.id]), c.q, c.m).filter(e => !mineIds.has(e.id));
-  const cap = c.q || c.m ? 120 : 40;
+  const lib = filterEx(Object.values(LIBMAP).filter(e => !S.exercises[e.id]), c.q, c.m, c.eq).filter(e => !mineIds.has(e.id));
+  const cap = c.q || c.m || c.eq ? 120 : 40;
   let h = '';
   if (mine.length) h += `<div class="sec-title">Your exercises</div>` + mine.map(e => exRow(e, c.sel.includes(e.id))).join('');
   h += `<div class="sec-title">Library${lib.length > cap ? ` (showing ${cap} of ${lib.length}, search to narrow)` : ''}</div>` + lib.slice(0, cap).map(e => exRow(e, c.sel.includes(e.id))).join('');
@@ -336,13 +376,16 @@ function pickList() {
 /* ---------- Exercise create / edit ---------- */
 function openExForm(id, from) {
   const ex = id ? getEx(id) : {name: from?.q || '', equipment: 'none', muscles: [], secondary: []};
-  sheetCtx = {kind: 'exform', id, from, d: {name: ex.name, equipment: ex.equipment, muscles: [...ex.muscles], secondary: [...(ex.secondary || [])], image: ex.image || null, frames: ex.frames || null, libRef: ex.libRef || null, track: ex.track || 'reps', note: ex.note || '', newBlob: null}};
+  sheetCtx = {kind: 'exform', id, from, d: {name: ex.name, equipment: ex.equipment, muscles: [...ex.muscles], secondary: [...(ex.secondary || [])], image: ex.image || null, frames: ex.frames || null, libRef: ex.libRef || null, track: ex.track || 'reps', note: ex.note || '', attachments: [...(ex.attachments || [])], newBlob: null}};
   drawExForm();
+}
+function attBox(d) {
+  if (d.equipment !== 'machine') return '';
+  return `<label class="f">Attachments (choose all that fit)</label><div class="ptiles">${ATT.map(([a, n]) => `<button class="ptile${d.attachments.includes(a) ? ' on' : ''}" data-a="attf" data-v="${a}"><span class="eqi">${ATTICON[a]}</span><b>${n}</b></button>`).join('')}</div>`;
 }
 function drawExForm() {
   const d = sheetCtx.d, prev = d.newBlob ? URL.createObjectURL(d.newBlob) : frames(d)[0];
-  const grid = (key, list) => MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="mgrid">` + l.map(([k, n]) =>
-    `<button class="${d[key].includes(k) ? 'on' : ''}" data-a="mus" data-k="${key}" data-m="${k}"><i style="background:${MCOL[k]}"></i>${n}</button>`).join('') + `</div>`).join('');
+  const grid = key => MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">` + l.map(([k, n]) => mTile(k, n, d[key].includes(k), 'mus', `data-k="${key}"`)).join('') + `</div>`).join('');
   openSheet(`<div class="sheethead"><button class="link" data-a="${sheetCtx.from ? 'backpick' : 'close'}">Cancel</button><b>${sheetCtx.id ? 'Edit exercise' : 'New exercise'}</b><button class="link" data-a="saveex">Save</button></div>
     <div class="imgpick">${prev ? `<img src="${esc(prev)}" alt="">` : `<div class="ph">No image</div>`}
       <div><label class="btn sec" style="width:auto">Choose image<input type="file" accept="image/*" data-in="img" hidden></label>
@@ -350,7 +393,8 @@ function drawExForm() {
     <label class="f" for="exname">Title</label><input class="inp" id="exname" data-in="exname" value="${esc(d.name)}" placeholder="e.g. Hip Thrust (Smith Machine)">
     <label class="f" for="exnotef">Exercise note</label><textarea class="inp" id="exnotef" rows="3" data-in="exnoteform" placeholder="Shown every time you do this exercise">${esc(d.note)}</textarea>
     <label class="f">Track</label><div class="eqs">${[['reps', 'Weight & reps'], ['time', 'Weight & time']].map(([v, n]) => `<button class="${d.track === v ? 'on' : ''}" data-a="track" data-v="${v}">${n}</button>`).join('')}</div>
-    <label class="f">Equipment</label><div class="eqs">${EQUIP.map(q => `<button class="${d.equipment === q ? 'on' : ''}" data-a="eq" data-q="${q}">${EQNAME[q]}</button>`).join('')}</div>
+    <label class="f">Equipment</label><div class="ptiles">${EQUIP.map(q => `<button class="ptile${d.equipment === q ? ' on' : ''}" data-a="eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div>
+    <div id="attbox">${attBox(d)}</div>
     <label class="f">Main muscles</label>${grid('muscles')}
     <details style="margin-top:14px"><summary class="mute" style="font-weight:600">Secondary muscles (optional)</summary>${grid('secondary')}</details>
     ${sheetCtx.id && S.exercises[sheetCtx.id] && !usedCount()[sheetCtx.id] ? `<button class="btn danger" data-a="delex" style="margin-top:18px">Delete exercise</button>` : ''}`);
@@ -373,6 +417,7 @@ async function saveExForm() {
   const base = S.exercises[id] || LIBMAP[id] || {};
   const ex = {id, name: d.name, equipment: d.equipment, muscles: d.muscles, secondary: d.secondary.filter(m => !d.muscles.includes(m)), custom: base.custom ?? !LIBMAP[id]};
   if (d.track === 'time') ex.track = 'time';
+  if (d.equipment === 'machine' && d.attachments.length) ex.attachments = d.attachments;
   ex.note = d.note.replace(/\s+$/, '');
   if (ex.note !== (base.note || '') || base.noteEdited) ex.noteEdited = true;
   if (d.newBlob) { await store.set('img:' + id, d.newBlob); delete imgURL[id]; await loadImg(id); ex.image = 'idb:' + id; }
@@ -411,7 +456,7 @@ function vSummary(id) {
     return {ex: getEx(e.ex), a: lp.wt, b: cur, d: cur - lp.wt, when: lp.w.date, vals: hist.concat(cur)};
   }).filter(Boolean);
   if (cmp.length) {
-    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div>${spark(c.vals, c.d >= 0 ? 'var(--good)' : 'var(--bad)')}</div><span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div>`).join('') + `</div>`;
+    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div></div><div class="cmpr">${spark(c.vals, c.d >= 0 ? 'var(--good)' : 'var(--bad)')}<span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div></div>`).join('') + `</div>`;
   }
   h += `<button class="btn sec" data-a="editw" style="margin-top:16px">Edit workout</button><a class="btn ghost" href="#insights-${w.type}" style="margin-top:6px">See ${TYPES[w.type].name.toLowerCase()} insights</a>`;
   view.innerHTML = h;
@@ -516,10 +561,10 @@ function vInsights(type) {
   const rows = allM.sort((a, b) => mPer.reduce((s, c) => s + (c[b] || 0), 0) - mPer.reduce((s, c) => s + (c[a] || 0), 0));
   const mxc = Math.max(1, ...mPer.flatMap(c => Object.values(c)));
   h += `<h2>Muscles per workout</h2><p class="mute small" style="margin-top:-4px">Number of exercises that target each muscle.</p><div class="ins heat"><table><thead><tr><th></th>${ws.map(w => `<th>${fmtD(w.date)}</th>`).join('')}</tr></thead><tbody>` +
-    rows.map(m => `<tr><td class="m">${MPIC.has(m) ? `<img class="hpic" src="img/muscles/${m}.png" alt="">` : ''}<span class="dot" style="background:${MCOL[m]};display:inline-block;margin-right:6px"></span>${MNAME[m]}</td>${mPer.map(c => { const v = c[m] || 0; return `<td style="background:${v ? `color-mix(in srgb,${MCOL[m]} ${25 + 75 * v / mxc}%,transparent)` : 'var(--card2)'};color:${v / mxc > .5 ? '#fff' : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('') + `</tbody></table></div>`;
+    rows.map(m => `<tr><td class="m">${MPIC.has(m) ? `<img class="hpic" src="img/muscles/${m}.png" alt="">` : ''}<span class="dot" style="background:${MCOL[m]};display:inline-block;margin-right:6px"></span>${MNAME[m]}</td>${mPer.map((c, ci) => { const v = c[m] || 0; return `<td ${v ? `data-a="openw" data-id="${esc(ws[ci].id)}"` : ''} style="background:${v ? `color-mix(in srgb,${MCOL[m]} ${25 + 75 * v / mxc}%,transparent)` : 'var(--card2)'};color:${v / mxc > .5 ? '#fff' : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('') + `</tbody></table></div>`;
 
   // ---- region balance
-  h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="mute small" style="margin-top:-4px">Working sets per area in each workout.</p><div class="ins bars"><div class="regs">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, ms, c]) => `<div class="reg"><div class="rpics">${ms.filter(m => MPIC.has(m)).map(m => `<img src="img/muscles/${m}.png" alt="" title="${MNAME[m]}">`).join('')}</div><span><i style="background:${c}"></i>${n}</span></div>`).join('')}</div>` +
+  if (type !== 'glutes') h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="mute small" style="margin-top:-4px">Working sets per area in each workout.</p><div class="ins bars"><div class="regs">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, ms, c]) => `<div class="reg"><div class="rpics">${ms.filter(m => MPIC.has(m)).map(m => `<img src="img/muscles/${m}.png" alt="" title="${MNAME[m]}">`).join('')}</div><span><i style="background:${c}"></i>${n}</span></div>`).join('')}</div>` +
     regPer.map((r, i) => { const t = r.reduce((a, b) => a + b, 0) || 1; return `<div class="b"><span>${fmtD(ws[i].date)}</span><div class="track">${r.map((v, k) => v ? `<span style="width:${v / t * 100}%;background:${regs[k][2]}">${v}</span>` : '').join('')}</div></div>`; }).join('') +
     `<div class="legend">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, , c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div></div>`;
 
@@ -553,12 +598,12 @@ function vExercise(id) {
   let h = f.length ? `<img class="hero${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="">` : '';
   h += `<div class="kv"><span class="tag">${esc(EQNAME[ex.equipment] || ex.equipment)}</span>${ex.muscles.map(m => `<span class="tag" style="background:${MCOL[m]};color:#fff">${MNAME[m]}</span>`).join('')}${(ex.secondary || []).map(m => `<span class="tag">${MNAME[m]}</span>`).join('')}${S.exercises[id]?.custom ? '<span class="tag">Custom</span>' : ''}</div>`;
   if (ex.note) h += `<div class="exnote">${ICON_EXNOTE}<p>${esc(ex.note)}</p></div>`;
-  h += `<div class="ins" style="text-align:center;background:#fff;color:#333">${bodySVG(ex.muscles, ex.secondary || [], 190)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
+  h += `<div class="ins" style="text-align:center;background:#fff;color:#333">${bodyPics(ex.muscles, ex.secondary || [], 230)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
   if (hist.length) {
     const b = Math.max(...vals);
     h += `<div class="big"><div><b>${hist.length}</b><span>sessions</span></div><div><b>${weighted ? kg(b) : b}</b><span>${weighted ? 'best kg' : 'best reps'}</span></div><div><b>${deltaNum(vals[vals.length - 1] - vals[0])}</b><span>since first</span></div></div>`;
     if (vals.length > 1) h += `<div class="ins" style="padding:14px">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
-    h += `<h2>History</h2>` + hist.slice().reverse().map(({w, e}) => `<div class="mus hist"><a class="hhead" href="#summary-${esc(w.id)}"><span class="dot t-${w.type}"></span><span class="ht"><b>${esc(wTitle(w))}</b><small>${fmtLong(w.date)}</small></span><span class="chev">›</span></a>${e.note ? `<p class="small mute" style="margin:0 0 6px;white-space:pre-wrap">${esc(e.note)}</p>` : ''}<table class="htab"><thead><tr><th>Set</th><th>Weight</th><th>${ex.track === 'time' || e.sets.some(s => s.t != null) ? 'Time' : 'Reps'}</th></tr></thead><tbody>${e.sets.filter(s => filled(s)).map((s, j) => `<tr><td>${j + 1}</td><td>${s.w ? kg(s.w) + ' kg' : '–'}</td><td>${s.t != null ? fmtT(s.t) : s.r ?? (s.x ? 'done' : '–')}</td></tr>`).join('')}</tbody></table></div>`).join('');
+    h += `<h2>History</h2>` + hist.slice().reverse().map(({w, e}) => `<div class="mus hist"><a class="hhead" href="#summary-${esc(w.id)}"><span class="dot t-${w.type}"></span><span class="ht"><b>${esc(wTitle(w))}</b><small>${fmtLong(w.date)}</small></span><span class="chev">›</span></a>${e.note ? `<p class="small mute" style="margin:0 0 6px;white-space:pre-wrap">${esc(e.note)}</p>` : ''}<table class="htab"><colgroup><col><col><col></colgroup><thead><tr><th>Set</th><th>Weight</th><th>${ex.track === 'time' || e.sets.some(s => s.t != null) ? 'Time' : 'Reps'}</th></tr></thead><tbody>${e.sets.filter(s => filled(s)).map((s, j) => `<tr><td>${j + 1}</td><td>${s.w ? kg(s.w) + ' kg' : '–'}</td><td>${s.t != null ? fmtT(s.t) : s.r ?? (s.x ? 'done' : '–')}</td></tr>`).join('')}</tbody></table></div>`).join('');
   } else h += `<div class="empty">Not done yet.</div>`;
   view.innerHTML = h;
 }
@@ -569,7 +614,8 @@ function bigChart(dates, vals, unit) {
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Best ${unit} per session">
     <text x="0" y="${y(mx) + 4}" font-size="11" fill="var(--mute)">${kg(mx)}</text><text x="0" y="${y(mn) + 4}" font-size="11" fill="var(--mute)">${kg(mn)}</text>
     <polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
-    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acc)"/>`).join('')}
+    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acc)"/><circle class="hit" data-a="dot" data-x="${x(i)}" data-y="${y(v)}" data-t="${esc(fmtD(dates[i]))}: ${kg(v)} ${unit}" cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/>`).join('')}
+    <g class="tip" style="display:none"><rect rx="6" height="22" fill="var(--ink)"/><text font-size="12" font-weight="700" fill="#fff"></text></g>
     ${dates.map((d, i) => (vals.length <= 8 || i % Math.ceil(vals.length / 6) === 0 || i === vals.length - 1) ? `<text x="${x(i)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--mute)">${fmtD(d)}</text>` : '').join('')}</svg>`;
 }
 
@@ -660,13 +706,24 @@ document.addEventListener('click', async ev => {
     }
     case 'mv': { const i = c.i, j = i + +el.dataset.d; [w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; save(); closeSheet(); render(); break; }
     case 'rmex': w.exercises.splice(c.i, 1); save(); closeSheet(); render(); break;
-    case 'pm': c.m = el.dataset.m; $('#pchips').innerHTML = chips(c.m); pickList(); break;
+    case 'pm': c.m = el.dataset.m; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
+    case 'peq': c.eq = el.dataset.q; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
+    case 'pf': c.f = c.f === el.dataset.f ? '' : el.dataset.f; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = pPanel(); break;
+    case 'att': { const e = w.exercises[+el.dataset.i]; e.att = e.att === el.dataset.v ? undefined : el.dataset.v; save(); el.parentNode.querySelectorAll('.att').forEach(b => b.classList.toggle('on', b.dataset.v === e.att)); break; }
+    case 'rmexi': w.exercises.splice(+el.dataset.i, 1); save(); { const y = scrollY; render(); scrollTo(0, y); } toast('Exercise removed'); break;
+    case 'openw': location.hash = '#summary-' + el.dataset.id; break;
+    case 'dot': { const svg = el.ownerSVGElement, g = svg.querySelector('.tip'), t = g.querySelector('text'), rc = g.querySelector('rect');
+      svg.querySelectorAll('.hit').forEach(h => h.setAttribute('fill', 'transparent')); el.setAttribute('fill', 'color-mix(in srgb,var(--acc) 25%,transparent)');
+      t.textContent = el.dataset.t; g.style.display = ''; const bw = t.getComputedTextLength() + 14, W = svg.viewBox.baseVal.width;
+      let x = +el.dataset.x - bw / 2; x = Math.max(0, Math.min(W - bw, x)); const y = Math.max(0, +el.dataset.y - 32);
+      rc.setAttribute('x', x); rc.setAttribute('y', y); rc.setAttribute('width', bw); t.setAttribute('x', x + 7); t.setAttribute('y', y + 15); break; }
     case 'msel': view.querySelectorAll('.mtile').forEach(t => t.classList.toggle('on', t === el)); view.querySelectorAll('.mpanel').forEach(p => p.hidden = p.dataset.m !== el.dataset.m); break;
     case 'tog': { const id = el.dataset.id, k = c.sel.indexOf(id); k < 0 ? c.sel.push(id) : c.sel.splice(k, 1); pickList(); break; }
     case 'addsel': { const ww = c.w; addExercises(ww, c.sel); closeSheet(); render(); setTimeout(() => scrollTo(0, document.body.scrollHeight), 50); break; }
     case 'createex': openExForm(null, {w: c.w, q: c.q}); break;
     case 'backpick': openPicker(c.from.w); break;
-    case 'eq': c.d.equipment = el.dataset.q; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); break;
+    case 'eq': c.d.equipment = el.dataset.q; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); $('#attbox').innerHTML = attBox(c.d); break;
+    case 'attf': { const a = c.d.attachments, v = el.dataset.v, k = a.indexOf(v); k < 0 ? a.push(v) : a.splice(k, 1); el.classList.toggle('on', k < 0); break; }
     case 'mus': { const arr = c.d[el.dataset.k], m = el.dataset.m, k = arr.indexOf(m); k < 0 ? arr.push(m) : arr.splice(k, 1); el.classList.toggle('on', k < 0); break; }
     case 'noimg': c.d.image = null; c.d.frames = null; c.d.libRef = null; c.d.newBlob = null; drawExForm(); break;
     case 'saveex': saveExForm(); break;
@@ -682,7 +739,7 @@ document.addEventListener('click', async ev => {
 /* swipe left on an in-progress workout to show Delete */
 let sw = null;
 document.addEventListener('touchstart', ev => {
-  const c = ev.target.closest('.swipe > .card'); document.querySelectorAll('.swipe.open').forEach(o => { if (!c || o !== c.parentNode) { o.classList.remove('open'); o.lastElementChild.style.transform = ''; } });
+  const c = ev.target.closest('input,textarea,select,button') ? null : ev.target.closest('.swipe > .swc'); document.querySelectorAll('.swipe.open').forEach(o => { if (!c || o !== c.parentNode) { o.classList.remove('open'); o.lastElementChild.style.transform = ''; } });
   if (!c) return; const t = ev.touches[0]; sw = {c, x: t.clientX, y: t.clientY, dx: 0, open: c.parentNode.classList.contains('open'), moved: false};
 }, {passive: true});
 document.addEventListener('touchmove', ev => {
@@ -697,7 +754,7 @@ document.addEventListener('touchend', () => {
   const open = dx < -45; c.parentNode.classList.toggle('open', open); c.style.transform = open ? 'translateX(-90px)' : '';
   if (moved) { c.dataset.noclick = 1; setTimeout(() => delete c.dataset.noclick, 350); }
 });
-document.addEventListener('click', ev => { const c = ev.target.closest('.swipe > .card'); if (c && (c.dataset.noclick || c.parentNode.classList.contains('open'))) { ev.preventDefault(); ev.stopImmediatePropagation(); if (!c.dataset.noclick) { c.parentNode.classList.remove('open'); c.style.transform = ''; } } }, true);
+document.addEventListener('click', ev => { const c = ev.target.closest('.swipe > .swc'); if (c && (c.dataset.noclick || c.parentNode.classList.contains('open'))) { ev.preventDefault(); ev.stopImmediatePropagation(); if (!c.dataset.noclick) { c.parentNode.classList.remove('open'); c.style.transform = ''; } } }, true);
 document.addEventListener('input', ev => {
   const el = ev.target, k = el.dataset.in; if (!k) return;
   const r = route(), w = r.name === 'workout' ? getW(r.id) : null, c = sheetCtx;
