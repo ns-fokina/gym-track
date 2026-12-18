@@ -268,3 +268,10 @@ svg .hit{cursor:pointer}
 .swipe.exsw > .ex{margin:0}
 [hidden]{display:none!important}
 .swdel{top:2px;bottom:2px;right:2px;border-radius:0 14px 14px 0}
+/* iPhone zooms into fields under 16px: keep every field at 16px or more */
+.note,textarea.inp,input,select,textarea{font-size:16px}
+table.sets input{font-size:17px}
+/* notes grow to fit their text, so they never scroll inside */
+.note{overflow:hidden;overscroll-behavior:none}
+.att{padding:4px}
+.att svg{width:34px;height:34px}

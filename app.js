@@ -101,10 +101,11 @@ const EQICON = {
   plate: SV('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4"/><circle cx="24" cy="24" r="11" stroke-dasharray="3 4"/>'),
   'resistance band': SV('<path d="M10 14c0-5 6-6 8-2l6 12 6 12c2 4 8 3 8-2"/><path d="M10 14c0 5 4 8 8 10l12 0c4 2 8 5 8 10"/>'),
 };
-const ATT = [['rope', 'Triceps rope'], ['double_d', 'Double D handle'], ['stirrup', 'Stirrup handle'], ['close_grip', 'Close grip (V-bar)'], ['curl_bar', 'Revolving curl bar'], ['pushdown_bar', 'Triceps pushdown bar']];
+const ATT = [['rope', 'Triceps rope'], ['single_rope', 'Single rope'], ['double_d', 'Double D handle'], ['stirrup', 'Stirrup handle'], ['close_grip', 'Close grip (V-bar)'], ['curl_bar', 'Revolving curl bar'], ['pushdown_bar', 'Triceps pushdown bar']];
 const ATTNAME = Object.fromEntries(ATT);
 const ATTICON = {
   rope: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15c-4 6-7 14-8 24M24 15c4 6 7 14 8 24"/><circle cx="16" cy="41" r="3" fill="currentColor"/><circle cx="32" cy="41" r="3" fill="currentColor"/>'),
+  single_rope: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15c-1 8 0 16 0 24" stroke-width="3"/><circle cx="24" cy="41" r="3.5" fill="currentColor"/>'),
   double_d: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v5M24 14L13 22M24 14l11 8"/><path d="M8 22h10v4a5 5 0 0 1-10 0z"/><path d="M30 22h10v4a5 5 0 0 1-10 0z"/>'),
   stirrup: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M14 38L24 15l10 23z"/><path d="M12 38h24" stroke-width="4"/>'),
   close_grip: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15l-8 20M24 15l8 20"/><path d="M14 35l2 7M34 35l-2 7" stroke-width="4"/>'),
@@ -287,7 +288,7 @@ function exBlock(w, e, i) {
     <div class="exhead">${thumb(ex)}<a class="name" href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><button class="more" data-a="exmenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
     <div class="nrow"><span class="nic" title="Exercise note, shown every time">${ICON_EXNOTE}</span><textarea class="note" rows="1" data-in="exnote" data-id="${esc(ex.id)}" placeholder="Exercise note">${esc(ex.note || '')}</textarea></div>
     <div class="nrow"><span class="nic" title="Note for this workout only">${ICON_NOTE}</span><textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Workout note">${esc(e.note || '')}</textarea></div>
-    ${atts.length ? `<div class="atts">${atts.map(a => `<button class="att${e.att === a ? ' on' : ''}" data-a="att" data-i="${i}" data-v="${a}">${ATTICON[a]}<span>${ATTNAME[a]}</span></button>`).join('')}</div>` : ''}
+    ${atts.length ? `<div class="atts">${atts.map(a => `<button class="att${e.att === a ? ' on' : ''}" data-a="att" data-i="${i}" data-v="${a}" title="${ATTNAME[a]}" aria-label="${ATTNAME[a]}">${ATTICON[a]}</button>`).join('')}</div>` : ''}
     ${lp ? `<div class="last">Last time, ${esc(fmtD(lp.w.date))}: ${esc(ph.map(setTxt).join(' · '))}</div>` : ''}
     <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>${ex.track === 'time' ? 'TIME' : 'REPS'}</th><th></th></tr></thead><tbody>
     ${e.sets.map((s, j) => `<tr><td class="n">${j + 1}</td>
@@ -298,7 +299,9 @@ function exBlock(w, e, i) {
     <button class="addset" data-a="addset" data-i="${i}">+ Add set</button>
   </section></div>`;
 }
-function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+addEventListener('resize', () => view.querySelectorAll('textarea.note').forEach(grow));
+document.fonts?.ready.then(() => view.querySelectorAll('textarea.note').forEach(grow));
+function grow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px'; }
 function newWorkout(type, date) {
   const w = {id: uid(), type, date: date || today(), title: nextTitle(type), exercises: [], done: false, created: Date.now()};
   S.workouts.push(w); save();
