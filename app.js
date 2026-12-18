@@ -516,16 +516,13 @@ function vInsights(type) {
   const rows = allM.sort((a, b) => mPer.reduce((s, c) => s + (c[b] || 0), 0) - mPer.reduce((s, c) => s + (c[a] || 0), 0));
   const mxc = Math.max(1, ...mPer.flatMap(c => Object.values(c)));
   h += `<h2>Muscles per workout</h2><p class="mute small" style="margin-top:-4px">Number of exercises that target each muscle.</p><div class="ins heat"><table><thead><tr><th></th>${ws.map(w => `<th>${fmtD(w.date)}</th>`).join('')}</tr></thead><tbody>` +
-    rows.map(m => `<tr><td class="m"><span class="dot" style="background:${MCOL[m]};display:inline-block;margin-right:6px"></span>${MNAME[m]}</td>${mPer.map(c => { const v = c[m] || 0; return `<td style="background:${v ? `color-mix(in srgb,${MCOL[m]} ${25 + 75 * v / mxc}%,transparent)` : 'var(--card2)'};color:${v / mxc > .5 ? '#fff' : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('') + `</tbody></table></div>`;
+    rows.map(m => `<tr><td class="m">${MPIC.has(m) ? `<img class="hpic" src="img/muscles/${m}.png" alt="">` : ''}<span class="dot" style="background:${MCOL[m]};display:inline-block;margin-right:6px"></span>${MNAME[m]}</td>${mPer.map(c => { const v = c[m] || 0; return `<td style="background:${v ? `color-mix(in srgb,${MCOL[m]} ${25 + 75 * v / mxc}%,transparent)` : 'var(--card2)'};color:${v / mxc > .5 ? '#fff' : 'var(--ink)'}">${v || ''}</td>`; }).join('')}</tr>`).join('') + `</tbody></table></div>`;
 
   // ---- region balance
-  h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="mute small" style="margin-top:-4px">Working sets per area in each workout.</p><div class="ins bars">` +
+  h += `<h2>${type === 'upper' ? 'Push, pull and core' : 'Front vs back of leg'}</h2><p class="mute small" style="margin-top:-4px">Working sets per area in each workout.</p><div class="ins bars"><div class="regs">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, ms, c]) => `<div class="reg"><div class="rpics">${ms.filter(m => MPIC.has(m)).map(m => `<img src="img/muscles/${m}.png" alt="" title="${MNAME[m]}">`).join('')}</div><span><i style="background:${c}"></i>${n}</span></div>`).join('')}</div>` +
     regPer.map((r, i) => { const t = r.reduce((a, b) => a + b, 0) || 1; return `<div class="b"><span>${fmtD(ws[i].date)}</span><div class="track">${r.map((v, k) => v ? `<span style="width:${v / t * 100}%;background:${regs[k][2]}">${v}</span>` : '').join('')}</div></div>`; }).join('') +
     `<div class="legend">${regs.filter((_, k) => regPer.some(r => r[k])).map(([n, , c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('')}</div></div>`;
 
-  // ---- sets & volume
-  const sets = ws.map(nSets), ms = Math.max(1, ...sets), vols = ws.map(volume);
-  h += `<h2>Workload</h2><div class="ins bars">${sets.map((v, i) => `<div class="b"><span>${fmtD(ws[i].date)}</span><div class="track"><span style="width:${Math.max(6, v / ms * 100)}%;background:${col};justify-items:end;padding-right:6px">${v} sets</span></div></div>`).join('')}<p class="small mute">Working sets per workout${vols.some(v => v) ? '. Volume (kg × reps): ' + vols.map(v => Math.round(v).toLocaleString('en-GB')).join(' · ') : ''}.</p></div>`;
   view.innerHTML = h;
 }
 

@@ -229,3 +229,12 @@ textarea.inp{resize:vertical;min-height:70px;font:inherit}
 .prog.pimg .thumb{width:44px;height:44px}
 .prog.pimg svg{width:80px}
 .cmp svg{display:block;width:140px;height:34px;margin-top:4px}
+
+.heat td.m{vertical-align:bottom}
+.heat .hpic{display:block;width:56px;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--line);margin-bottom:4px;background:#fff}
+.regs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.reg{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.reg .rpics{display:flex;gap:3px}
+.reg .rpics img{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.reg span{display:flex;align-items:center;gap:5px}
+.reg i{width:10px;height:10px;border-radius:3px;display:inline-block}
