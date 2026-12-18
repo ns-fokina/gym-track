@@ -101,7 +101,7 @@ const EQICON = {
   plate: SV('<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="4"/><circle cx="24" cy="24" r="11" stroke-dasharray="3 4"/>'),
   'resistance band': SV('<path d="M10 14c0-5 6-6 8-2l6 12 6 12c2 4 8 3 8-2"/><path d="M10 14c0 5 4 8 8 10l12 0c4 2 8 5 8 10"/>'),
 };
-const ATT = [['rope', 'Triceps rope'], ['single_rope', 'Single rope'], ['double_d', 'Double D handle'], ['stirrup', 'Stirrup handle'], ['close_grip', 'Close grip (V-bar)'], ['curl_bar', 'Revolving curl bar'], ['pushdown_bar', 'Triceps pushdown bar']];
+const ATT = [['rope', 'Triceps rope'], ['single_rope', 'Single rope'], ['double_d', 'Double D handle'], ['pair_d', 'Pair of D handles'], ['stirrup', 'Stirrup handle'], ['close_grip', 'Close grip (V-bar)'], ['curl_bar', 'Revolving curl bar'], ['pushdown_bar', 'Triceps pushdown bar']];
 const ATTNAME = Object.fromEntries(ATT);
 const ATTICON = {
   rope: SV('<circle cx="24" cy="6" r="3"/><path d="M24 9v6M24 15c-4 6-7 14-8 24M24 15c4 6 7 14 8 24"/><circle cx="16" cy="41" r="3" fill="currentColor"/><circle cx="32" cy="41" r="3" fill="currentColor"/>'),
@@ -112,6 +112,7 @@ const ATTICON = {
   curl_bar: SV('<circle cx="24" cy="10" r="3"/><path d="M24 13v8"/><path d="M4 26h6l3-4 4 8 4-8h6l4 8 4-8 3 4h6" stroke-width="3"/>'),
   pushdown_bar: SV('<circle cx="24" cy="8" r="3"/><path d="M24 11v9"/><path d="M5 34l19-14 19 14" stroke-width="3.5"/>'),
 };
+const attImg = a => `<img src="img/att/${a}.jpg" alt="${ATTNAME[a]}">`;
 const MFRONT = new Set(['abdominals', 'biceps', 'chest', 'forearms', 'shoulders', 'neck', 'quadriceps', 'adductors']);
 /* body figures built from Kirill's picture: main muscles red, secondary light red */
 function bodyPics(main = [], sec = [], h = 220) {
@@ -288,7 +289,7 @@ function exBlock(w, e, i) {
     <div class="exhead">${thumb(ex)}<a class="name" href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><button class="more" data-a="exmenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
     <div class="nrow"><span class="nic" title="Exercise note, shown every time">${ICON_EXNOTE}</span><textarea class="note" rows="1" data-in="exnote" data-id="${esc(ex.id)}" placeholder="Exercise note">${esc(ex.note || '')}</textarea></div>
     <div class="nrow"><span class="nic" title="Note for this workout only">${ICON_NOTE}</span><textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Workout note">${esc(e.note || '')}</textarea></div>
-    ${atts.length ? `<div class="atts">${atts.map(a => `<button class="att${e.att === a ? ' on' : ''}" data-a="att" data-i="${i}" data-v="${a}" title="${ATTNAME[a]}" aria-label="${ATTNAME[a]}">${ATTICON[a]}</button>`).join('')}</div>` : ''}
+    ${atts.length ? `<div class="atts">${atts.map(a => `<button class="att${e.att === a ? ' on' : ''}" data-a="att" data-i="${i}" data-v="${a}" title="${ATTNAME[a]}" aria-label="${ATTNAME[a]}">${attImg(a)}</button>`).join('')}</div>` : ''}
     ${lp ? `<div class="last">Last time, ${esc(fmtD(lp.w.date))}: ${esc(ph.map(setTxt).join(' · '))}</div>` : ''}
     <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>${ex.track === 'time' ? 'TIME' : 'REPS'}</th><th></th></tr></thead><tbody>
     ${e.sets.map((s, j) => `<tr><td class="n">${j + 1}</td>
@@ -384,7 +385,7 @@ function openExForm(id, from) {
 }
 function attBox(d) {
   if (d.equipment !== 'machine') return '';
-  return `<label class="f">Attachments (choose all that fit)</label><div class="ptiles">${ATT.map(([a, n]) => `<button class="ptile${d.attachments.includes(a) ? ' on' : ''}" data-a="attf" data-v="${a}"><span class="eqi">${ATTICON[a]}</span><b>${n}</b></button>`).join('')}</div>`;
+  return `<label class="f">Attachments (choose all that fit)</label><div class="ptiles">${ATT.map(([a, n]) => `<button class="ptile${d.attachments.includes(a) ? ' on' : ''}" data-a="attf" data-v="${a}">${attImg(a)}<b>${n}</b></button>`).join('')}</div>`;
 }
 function drawExForm() {
   const d = sheetCtx.d, prev = d.newBlob ? URL.createObjectURL(d.newBlob) : frames(d)[0];
@@ -704,6 +705,7 @@ document.addEventListener('click', async ev => {
       openSheet(`<div class="sheethead"><span></span><b>${esc(getEx(w.exercises[i].ex).name)}</b><button class="link" data-a="close">Close</button></div>
         <button class="btn sec" data-a="mv" data-d="-1" ${i ? '' : 'disabled'}>Move up</button>
         <button class="btn sec" data-a="mv" data-d="1" style="margin-top:8px" ${i < w.exercises.length - 1 ? '' : 'disabled'}>Move down</button>
+        <button class="btn sec" data-a="dupex" style="margin-top:8px">Duplicate</button>
         <button class="btn danger" data-a="rmex" style="margin-top:8px">Remove from workout</button>`);
       break;
     }
@@ -713,6 +715,7 @@ document.addEventListener('click', async ev => {
     case 'peq': c.eq = el.dataset.q; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
     case 'pf': c.f = c.f === el.dataset.f ? '' : el.dataset.f; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = pPanel(); break;
     case 'att': { const e = w.exercises[+el.dataset.i]; e.att = e.att === el.dataset.v ? undefined : el.dataset.v; save(); el.parentNode.querySelectorAll('.att').forEach(b => b.classList.toggle('on', b.dataset.v === e.att)); break; }
+    case 'dupex': { const i = sheetCtx.i, e = w.exercises[i]; w.exercises.splice(i + 1, 0, JSON.parse(JSON.stringify(e))); save(); closeSheet(); const y = scrollY; render(); scrollTo(0, y); toast('Exercise duplicated'); break; }
     case 'rmexi': w.exercises.splice(+el.dataset.i, 1); save(); { const y = scrollY; render(); scrollTo(0, y); } toast('Exercise removed'); break;
     case 'openw': location.hash = '#summary-' + el.dataset.id; break;
     case 'dot': { const svg = el.ownerSVGElement, g = svg.querySelector('.tip'), t = g.querySelector('text'), rc = g.querySelector('rect');

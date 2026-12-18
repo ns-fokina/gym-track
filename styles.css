@@ -275,3 +275,10 @@ table.sets input{font-size:17px}
 .note{overflow:hidden;overscroll-behavior:none}
 .att{padding:4px}
 .att svg{width:34px;height:34px}
+
+/* equipment drawings: black on white in light and dark mode */
+.ptile .eqi{background:#fff}
+.ptile .eqi svg{color:#111}
+.att{background:#fff;border-radius:10px;overflow:hidden;padding:2px}
+.att img{width:48px;height:48px;display:block;border-radius:8px}
+.att.on{border:2px solid var(--acc);padding:1px}
