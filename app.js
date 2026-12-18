@@ -458,7 +458,7 @@ function vSummary(id) {
     return {ex: getEx(e.ex), a: lp.wt, b: cur, d: cur - lp.wt, when: lp.w.date, vals: hist.concat(cur)};
   }).filter(Boolean);
   if (cmp.length) {
-    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div></div><div class="cmpr">${spark(c.vals, c.d >= 0 ? 'var(--good)' : 'var(--mute)')}<span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div></div>`).join('') + `</div>`;
+    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div></div><div class="cmpr">${spark(c.vals, c.d > 0 ? 'var(--good)' : c.d < 0 ? 'var(--bad)' : 'var(--warn)')}<span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div></div>`).join('') + `</div>`;
   }
   h += `<button class="btn sec" data-a="editw" style="margin-top:16px">Edit workout</button><a class="btn ghost" href="#insights-${w.type}" style="margin-top:6px">See ${TYPES[w.type].name.toLowerCase()} insights</a>`;
   view.innerHTML = h;
@@ -528,14 +528,14 @@ function vInsights(type) {
   // ---- written insights
   const notes = [];
   const growing = prog.filter(p => p.weighted && p.d > 0);
-  growing.slice(0, 3).forEach(p => notes.push([`var(--acc)`, `<b>${esc(p.ex.name)}</b>: ${kg(p.first)} → ${kg(p.last)} kg over ${p.s.length} sessions${p.perWk >= .5 ? `, about <b>+${kg(Math.round(p.perWk * 2) / 2)} kg a week</b>` : ''}.`, p.ex]));
-  prog.filter(p => p.weighted && p.stall >= 3 && p.last > 0).slice(0, 2).forEach(p => notes.push([`#856873`, `<b>${esc(p.ex.name)}</b> has stayed at ${kg(p.last)} kg for ${p.stall} sessions. Try adding 2.5 kg or a rep per set next time.`, p.ex]));
-  prog.filter(p => p.weighted && p.d < 0).slice(0, 2).forEach(p => notes.push([`#aaaaaa`, `<b>${esc(p.ex.name)}</b> is down from ${kg(p.max)} to ${kg(p.last)} kg.`, p.ex]));
+  growing.slice(0, 3).forEach(p => notes.push([`var(--good)`, `<b>${esc(p.ex.name)}</b>: ${kg(p.first)} → ${kg(p.last)} kg over ${p.s.length} sessions${p.perWk >= .5 ? `, about <b>+${kg(Math.round(p.perWk * 2) / 2)} kg a week</b>` : ''}.`, p.ex]));
+  prog.filter(p => p.weighted && p.stall >= 3 && p.last > 0).slice(0, 2).forEach(p => notes.push([`var(--warn)`, `<b>${esc(p.ex.name)}</b> has stayed at ${kg(p.last)} kg for ${p.stall} sessions. Try adding 2.5 kg or a rep per set next time.`, p.ex]));
+  prog.filter(p => p.weighted && p.d < 0).slice(0, 2).forEach(p => notes.push([`var(--bad)`, `<b>${esc(p.ex.name)}</b> is down from ${kg(p.max)} to ${kg(p.last)} kg.`, p.ex]));
   if (ws.length >= 2) {
     const a = mPer[mPer.length - 2], b = mPer[mPer.length - 1];
     const ch = [...new Set([...Object.keys(a), ...Object.keys(b)])].map(m => [m, (b[m] || 0) - (a[m] || 0)]).filter(([, d]) => d !== 0).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
     const up = ch.filter(c => c[1] > 0).slice(0, 2), dn = ch.filter(c => c[1] < 0).slice(0, 2);
-    if (up.length || dn.length) notes.push([`var(--acc)`, `Last workout (${fmtD(ws[ws.length - 1].date)}) vs the one before: ` +
+    if (up.length || dn.length) notes.push([`#aaaaaa`, `Last workout (${fmtD(ws[ws.length - 1].date)}) vs the one before: ` +
       [up.length ? 'more ' + up.map(([m]) => `<b>${MNAME[m]}</b> (${a[m] || 0} → ${b[m]} exercises)`).join(', ') : '', dn.length ? 'less ' + dn.map(([m]) => `<b>${MNAME[m]}</b> (${a[m]} → ${b[m] || 0})`).join(', ') : ''].filter(Boolean).join('; ') + '.']);
   }
   const regs = type === 'upper' ? REGIONS.upper : REGIONS.lower;
@@ -553,11 +553,11 @@ function vInsights(type) {
   const allM = [...new Set(mPer.flatMap(c => Object.keys(c)))];
   const lastIdx = m => { for (let i = mPer.length - 1; i >= 0; i--) if (mPer[i][m]) return i; return -1; };
   allM.filter(m => !['cardio', 'other', 'full_body'].includes(m) && mPer.length - 1 - lastIdx(m) >= 2).slice(0, 2)
-    .forEach(m => notes.push([MCOL[m], `<b>${MNAME[m]}</b> hasn't been trained on this day since ${fmtD(ws[lastIdx(m)].date)}.`, null, m]));
+    .forEach(m => notes.push([`var(--warn)`, `<b>${MNAME[m]}</b> hasn't been trained on this day since ${fmtD(ws[lastIdx(m)].date)}.`, null, m]));
   h += `<h2>Highlights</h2><div class="ins">${notes.length ? notes.map(([c, t, ex, m]) => `<div class="insight"><i style="background:${c}"></i>${ex ? `<a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a>` : m && MPIC.has(m) ? `<img class="thumb" src="img/muscles/${m}.png" alt="">` : ''}<p>${t}</p></div>`).join('') : '<p class="mute">Log a couple more workouts to see trends.</p>'}</div>`;
 
   // ---- progress list
-  h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog pimg" href="#exercise-${esc(p.id)}" style="color:inherit">${thumb(p.ex)}<div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d >= 0 ? 'var(--good)' : 'var(--mute)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
+  h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog pimg" href="#exercise-${esc(p.id)}" style="color:inherit">${thumb(p.ex)}<div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d > 0 ? 'var(--good)' : p.d < 0 ? 'var(--bad)' : 'var(--warn)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
 
   // ---- heatmap muscles x workouts
   const rows = allM.sort((a, b) => mPer.reduce((s, c) => s + (c[b] || 0), 0) - mPer.reduce((s, c) => s + (c[a] || 0), 0));

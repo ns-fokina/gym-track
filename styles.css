@@ -333,3 +333,12 @@ table.sets input{font-size:17px}
 .cal .day{aspect-ratio:auto;height:40px;width:40px;justify-self:center;font-size:15px}
 .calgrid{gap:3px}
 .cal{margin:10px 0;padding:10px 12px}
+
+/* pastel trend colours: green good, yellow flat/stalled, red falling */
+:root{--good:light-dark(#4f8f68,#a8d5ba);--warn:light-dark(#9a7b22,#f3dc9b);--bad:light-dark(#b5524c,#f4a7a3)}
+.delta.up{color:var(--good);background:color-mix(in srgb,var(--good) 18%,transparent)}
+.delta.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
+.delta.flat{color:var(--mute);background:var(--card2)}
+/* page always fills the screen so the tab bar sits on the bottom edge */
+html{min-height:100%}
+body{min-height:100vh;min-height:100lvh}
