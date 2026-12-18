@@ -142,6 +142,13 @@ function frames(ex) {
   if (ex.libRef && LIBMAP[ex.libRef]) return LIBMAP[ex.libRef].frames;
   return [];
 }
+// the app's own picture for an exercise: same id, otherwise same name
+const normName = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function seedPic(ex) {
+  const all = window.SEED?.exercises || {};
+  const m = all[ex.id]?.image ? all[ex.id] : Object.values(all).find(e => e.image && normName(e.name) === normName(ex.name));
+  return m ? m.image : null;
+}
 function thumb(ex, cls = 'thumb') {
   const f = frames(ex);
   if (!f.length) return `<div class="${cls} ph">${window.BODYMAP ? bodySVG(ex.muscles || [], [], 48) : esc((ex.name || '?').slice(0, 1))}</div>`;
@@ -433,6 +440,7 @@ async function saveExForm() {
   else if (d.frames) ex.frames = d.frames;
   if (d.libRef) ex.libRef = d.libRef;
   if (!ex.image && !ex.frames && !ex.libRef && base.frames && d.frames !== null) ex.frames = base.frames;
+  if (!ex.image && !ex.frames && !ex.libRef && !base.id) { const pic = seedPic(ex); if (pic) ex.image = pic; } // new exercise named like one the app has a picture for
   S.exercises[id] = ex; await saveNow();
   if (c.from) { const w = c.from.w; addExercises(w, [id]); closeSheet(); render(); toast('Exercise created and added'); }
   else { closeSheet(); render(); toast('Saved'); }
@@ -807,6 +815,10 @@ document.addEventListener('change', async ev => {
   } else if (SEED) { S = JSON.parse(JSON.stringify(SEED)); await saveNow(); }
   // merge in any exercises added to the seed in later app versions
   if (window.SEED?.exercises) for (const [id, ex] of Object.entries(window.SEED.exercises)) if (!S.exercises[id] && !(S.removedEx || []).includes(id)) S.exercises[id] = ex;
+  if (!S.imgV1) { // give every exercise without a working picture the app's picture for it (same id or same name)
+    for (const ex of Object.values(S.exercises)) { const f = frames(ex); if (!f.length || /^https?:/.test(f[0])) { const pic = seedPic(ex); if (pic) { ex.image = pic; delete ex.frames; delete ex.libRef; } } }
+    S.imgV1 = true; await saveNow();
+  }
   if (!S.pruneV1) { // remove exercises that no workout uses (Dec 2026)
     const used = new Set(S.workouts.flatMap(w => w.exercises.map(e => e.ex)));
     S.removedEx = Object.keys(S.exercises).filter(id => !used.has(id));
