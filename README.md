@@ -16,6 +16,7 @@ Open the GitHub Pages URL in **Safari** → Share → **Add to Home Screen**. It
 - `sw.js`, `manifest.json`, `icons/` — offline cache and home-screen install
 - `data/library.js` — exercise library generated from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain)
 - `data/seed.js` — your exercises and past workouts (Nov–Dec 2026), loaded on first launch
-- `img/` — animated GIFs for your exercises (from free-exercise-db photos)
+- `img/` — animated GIFs for your exercises: line drawings from [Everkinetic](https://github.com/everkinetic/data) (CC BY-SA 4.0) with a muscle map added (main muscles red). These GIFs are shared under CC BY-SA 4.0.
+- `data/bodymap.js` — front/back muscle map used in the app
 
 After changing app files, bump `VERSION` in `sw.js` so phones pick up the update.

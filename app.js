@@ -95,7 +95,7 @@ function frames(ex) {
 }
 function thumb(ex, cls = 'thumb') {
   const f = frames(ex);
-  if (!f.length) return `<div class="${cls} ph">${esc((ex.name || '?').slice(0, 1))}</div>`;
+  if (!f.length) return `<div class="${cls} ph">${window.BODYMAP ? bodySVG(ex.muscles || [], [], 48) : esc((ex.name || '?').slice(0, 1))}</div>`;
   return `<img class="${cls}${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="" loading="lazy">`;
 }
 // Two-frame library images are flipped like a GIF
@@ -128,6 +128,14 @@ function best(sets) {
 const merged = w => { const m = new Map(); w.exercises.forEach(e => { const x = m.get(e.ex); if (x) { x.sets = x.sets.concat(e.sets); if (e.note) x.note = [x.note, e.note].filter(Boolean).join('\n'); } else m.set(e.ex, {ex: e.ex, note: e.note, sets: [...e.sets]}); }); return [...m.values()]; };
 const volume = w => w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + (s.w || 0) * (s.r || 0), 0), 0);
 const nSets = w => w.exercises.reduce((a, e) => a + e.sets.filter(s => filled(s)).length, 0);
+
+/* front/back muscle map: main muscles red, secondary light red */
+function bodySVG(main = [], sec = [], h = 150) {
+  const B = window.BODYMAP; if (!B) return '';
+  const fig = (side, ox) => B[side].map(([m, p]) => `<polygon points="${p.map(([x, y]) => `${x + ox},${y}`).join(' ')}" fill="${main.includes(m) ? '#e53935' : sec.includes(m) ? '#f5a3a1' : 'var(--card2)'}" stroke="var(--mute)" stroke-width=".6"/>`).join('')
+    + `<ellipse cx="${50 + ox}" cy="14" rx="9" ry="10.5" fill="var(--card2)" stroke="var(--mute)" stroke-width=".6"/>`;
+  return `<svg class="bodymap" viewBox="0 0 200 205" height="${h}" role="img" aria-label="Muscles worked">${fig('front', 0)}${fig('back', 100)}</svg>`;
+}
 
 /* ---------- UI plumbing ---------- */
 const view = $('#view');
@@ -476,6 +484,7 @@ function vExercise(id) {
   const vals = ch.map(x => weighted ? best(x.e.sets).w : best(x.e.sets).r);
   let h = f.length ? `<img class="hero${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="">` : '';
   h += `<div class="kv"><span class="tag">${esc(EQNAME[ex.equipment] || ex.equipment)}</span>${ex.muscles.map(m => `<span class="tag" style="background:${MCOL[m]};color:#fff">${MNAME[m]}</span>`).join('')}${(ex.secondary || []).map(m => `<span class="tag">${MNAME[m]}</span>`).join('')}${S.exercises[id]?.custom ? '<span class="tag">Custom</span>' : ''}</div>`;
+  h += `<div class="ins" style="text-align:center">${bodySVG(ex.muscles, ex.secondary || [], 190)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
   if (hist.length) {
     const b = Math.max(...vals);
     h += `<div class="big"><div><b>${hist.length}</b><span>sessions</span></div><div><b>${weighted ? kg(b) : b}</b><span>${weighted ? 'best kg' : 'best reps'}</span></div><div><b>${deltaNum(vals[vals.length - 1] - vals[0])}</b><span>since first</span></div></div>`;
@@ -502,7 +511,7 @@ function openSettings() {
     <p>Your workouts are stored only on this phone. Export a backup now and then (e.g. to Files or iCloud Drive) so nothing is lost if Safari data is cleared.</p>
     <button class="btn" data-a="export">Export backup</button>
     <label class="btn sec" style="margin-top:10px">Import backup<input type="file" accept="application/json,.json" data-in="import" hidden></label>
-    <p class="small mute" style="margin-top:18px">${S.workouts.length} workouts · ${Object.keys(S.exercises).length} of your exercises · ${Object.keys(LIBMAP).length} library exercises.<br>Library images: free-exercise-db (public domain).</p>`);
+    <p class="small mute" style="margin-top:18px">${S.workouts.length} workouts · ${Object.keys(S.exercises).length} of your exercises · ${Object.keys(LIBMAP).length} library exercises.<br>Library photos: free-exercise-db (public domain). Drawings: Everkinetic (CC BY-SA 4.0).</p>`);
 }
 async function exportData() {
   const imgs = {};
@@ -594,8 +603,19 @@ document.addEventListener('change', async ev => {
 (async () => {
   await store.open();
   const saved = await store.get('state');
-  if (saved && saved.workouts) S = saved;
-  else if (window.SEED) { S = JSON.parse(JSON.stringify(window.SEED)); await saveNow(); }
+  const SEED = window.SEED;
+  if (saved && saved.workouts) {
+    S = saved;
+    // newer seed (e.g. corrected history): replace imported workouts and seed exercises, keep everything the user added
+    if (SEED && (S.seedRev || 1) < (SEED.seedRev || 1)) {
+      const fresh = JSON.parse(JSON.stringify(SEED));
+      S.workouts = S.workouts.filter(w => !w.imported).concat(fresh.workouts);
+      const usedIds = new Set(S.workouts.flatMap(w => w.exercises.map(e => e.ex)));
+      for (const [id, ex] of Object.entries(S.exercises)) if (!ex.custom && !fresh.exercises[id] && !usedIds.has(id) && /^[ugl]_/.test(id)) delete S.exercises[id];
+      Object.assign(S.exercises, fresh.exercises);
+      S.seedRev = SEED.seedRev; await saveNow();
+    }
+  } else if (SEED) { S = JSON.parse(JSON.stringify(SEED)); await saveNow(); }
   // merge in any exercises added to the seed in later app versions
   if (window.SEED?.exercises) for (const [id, ex] of Object.entries(window.SEED.exercises)) if (!S.exercises[id]) S.exercises[id] = ex;
   for (const ex of Object.values(S.exercises)) if (ex.image?.startsWith('idb:')) await loadImg(ex.image.slice(4));
