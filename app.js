@@ -351,8 +351,8 @@ function pFilters(c = sheetCtx, p = 'p') {
   return `<button class="fbtn${c.eq ? ' set' : ''}${c.f === 'eq' ? ' open' : ''}" data-a="${p}f" data-f="eq">${c.eq ? EQNAME[c.eq] : 'Equipment'} ${c.f === 'eq' ? '▴' : '▾'}</button><button class="fbtn${c.m ? ' set' : ''}${c.f === 'm' ? ' open' : ''}" data-a="${p}f" data-f="m">${c.m ? MNAME[c.m] : 'Muscles'} ${c.f === 'm' ? '▴' : '▾'}</button>`;
 }
 function pPanel(c = sheetCtx, p = 'p') {
-  if (c.f === 'eq') return `<div class="panel"><button class="pall${c.eq ? '' : ' on'}" data-a="${p}eq" data-q="">All equipment</button><div class="ptiles">${EQUIP.map(q => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div></div>`;
-  if (c.f === 'm') return `<div class="panel"><button class="pall${c.m ? '' : ' on'}" data-a="${p}m" data-m="">All muscles</button>${MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
+  if (c.f === 'eq') return `<div class="panel"><div class="ptiles">${EQUIP.map(q => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div></div>`;
+  if (c.f === 'm') return `<div class="panel">${MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
   return '';
 }
 function chips(sel) {
@@ -714,8 +714,8 @@ document.addEventListener('click', async ev => {
     }
     case 'mv': { const i = c.i, j = i + +el.dataset.d; [w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; save(); closeSheet(); render(); break; }
     case 'rmex': w.exercises.splice(c.i, 1); save(); closeSheet(); render(); break;
-    case 'pm': c.m = el.dataset.m; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
-    case 'peq': c.eq = el.dataset.q; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
+    case 'pm': c.m = c.m === el.dataset.m ? '' : el.dataset.m; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
+    case 'peq': c.eq = c.eq === el.dataset.q ? '' : el.dataset.q; c.f = ''; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = ''; pickList(); break;
     case 'pf': c.f = c.f === el.dataset.f ? '' : el.dataset.f; $('#pfilters').innerHTML = pFilters(); $('#pfpanel').innerHTML = pPanel(); $('#sheetbox').scrollTop = 0; break;
     case 'att': { const e = w.exercises[+el.dataset.i]; e.att = e.att === el.dataset.v ? undefined : el.dataset.v; save(); el.parentNode.querySelectorAll('.att').forEach(b => b.classList.toggle('on', b.dataset.v === e.att)); break; }
     case 'dupex': { const i = sheetCtx.i, e = w.exercises[i]; w.exercises.splice(i + 1, 0, JSON.parse(JSON.stringify(e))); save(); closeSheet(); const y = scrollY; render(); scrollTo(0, y); toast('Exercise duplicated'); break; }
@@ -739,7 +739,7 @@ document.addEventListener('click', async ev => {
     case 'track': c.d.track = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); break;
     case 'delex': if (el.dataset.sure) { delete S.exercises[c.id]; await store.del('img:' + c.id); await saveNow(); closeSheet(); location.hash = '#library'; } else { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; } break;
     case 'seg': location.hash = '#insights-' + el.dataset.t; break;
-    case 'lm': case 'leq': if (el.dataset.a === 'lm') LIBF.m = el.dataset.m; else LIBF.eq = el.dataset.q; LIBF.f = ''; $('#lfilters').innerHTML = pFilters(LIBF, 'l'); $('#lfpanel').innerHTML = ''; libList(); break;
+    case 'lm': case 'leq': if (el.dataset.a === 'lm') LIBF.m = LIBF.m === el.dataset.m ? '' : el.dataset.m; else LIBF.eq = LIBF.eq === el.dataset.q ? '' : el.dataset.q; LIBF.f = ''; $('#lfilters').innerHTML = pFilters(LIBF, 'l'); $('#lfpanel').innerHTML = ''; libList(); break;
     case 'lf': LIBF.f = LIBF.f === el.dataset.f ? '' : el.dataset.f; $('#lfilters').innerHTML = pFilters(LIBF, 'l'); $('#lfpanel').innerHTML = pPanel(LIBF, 'l'); break;
     case 'openex': location.hash = '#exercise-' + el.dataset.id; break;
     case 'newex': openExForm(null, null); break;
