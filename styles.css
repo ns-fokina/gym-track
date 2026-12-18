@@ -303,6 +303,10 @@ table.sets input{font-size:17px}
 .insight .thumb{width:44px;height:44px;flex:none}
 .insight > a{flex:none;line-height:0}
 /* tall picker sheet keeps its top in place */
-#sheetbox.tall{height:92vh;padding-top:0}
+#sheetbox.tall{height:calc(100% - var(--safe-t) - 16px);padding-top:0}
 .pickhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:4px}
 .pickhead .sheethead{position:static}
+
+/* sheet never taller than the visible screen (vh is taller than the visible area on iPhone) */
+#sheetbox{max-height:calc(100% - var(--safe-t) - 16px)}
+.swipe .swdel{inset:1px}

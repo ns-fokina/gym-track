@@ -200,8 +200,8 @@ function setTop(title, {back = null, act = ''} = {}) {
   $('#topact').innerHTML = act;
 }
 $('#back').onclick = () => { location.hash = $('#back').dataset.href || '#home'; };
-function openSheet(html, cls = '') { $('#sheetbox').className = cls; $('#sheetbox').innerHTML = html; $('#sheet').hidden = false; $('#sheetbox').scrollTop = 0; document.body.style.overflow = 'hidden'; }
-function closeSheet() { $('#sheet').hidden = true; $('#sheetbox').innerHTML = ''; document.body.style.overflow = ''; sheetCtx = null; }
+function openSheet(html, cls = '') { $('#sheetbox').className = cls; $('#sheetbox').innerHTML = html; $('#sheet').hidden = false; $('#sheetbox').scrollTop = 0; document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden'; }
+function closeSheet() { $('#sheet').hidden = true; $('#sheetbox').innerHTML = ''; document.body.style.overflow = ''; document.documentElement.style.overflow = ''; sheetCtx = null; }
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 let sheetCtx = null;
 
@@ -553,7 +553,7 @@ function vInsights(type) {
   const lastIdx = m => { for (let i = mPer.length - 1; i >= 0; i--) if (mPer[i][m]) return i; return -1; };
   allM.filter(m => !['cardio', 'other', 'full_body'].includes(m) && mPer.length - 1 - lastIdx(m) >= 2).slice(0, 2)
     .forEach(m => notes.push([MCOL[m], `<b>${MNAME[m]}</b> hasn't been trained on this day since ${fmtD(ws[lastIdx(m)].date)}.`, null, m]));
-  h += `<h2>Highlights</h2><div class="ins">${notes.length ? notes.map(([c, t, ex, m]) => `<div class="insight">${ex ? `<a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a>` : m && MPIC.has(m) ? `<img class="thumb" src="img/muscles/${m}.png" alt="">` : `<i style="background:${c}"></i>`}<p>${t}</p></div>`).join('') : '<p class="mute">Log a couple more workouts to see trends.</p>'}</div>`;
+  h += `<h2>Highlights</h2><div class="ins">${notes.length ? notes.map(([c, t, ex, m]) => `<div class="insight"><i style="background:${c}"></i>${ex ? `<a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a>` : m && MPIC.has(m) ? `<img class="thumb" src="img/muscles/${m}.png" alt="">` : ''}<p>${t}</p></div>`).join('') : '<p class="mute">Log a couple more workouts to see trends.</p>'}</div>`;
 
   // ---- progress list
   h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog pimg" href="#exercise-${esc(p.id)}" style="color:inherit">${thumb(p.ex)}<div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d >= 0 ? 'var(--good)' : 'var(--bad)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
@@ -604,7 +604,7 @@ function vExercise(id) {
   if (hist.length) {
     const b = Math.max(...vals);
     h += `<div class="big"><div><b>${hist.length}</b><span>sessions</span></div><div><b>${weighted ? kg(b) : b}</b><span>${weighted ? 'best kg' : 'best reps'}</span></div><div><b>${deltaNum(vals[vals.length - 1] - vals[0])}</b><span>since first</span></div></div>`;
-    if (vals.length > 1) h += `<div class="ins chartw" style="padding:14px">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
+    if (vals.length > 1) h += `<div class="ins" style="padding:14px">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
     h += `<h2>History</h2>` + hist.slice().reverse().map(({w, e}) => `<div class="mus hist"><a class="hhead" href="#summary-${esc(w.id)}"><span class="dot t-${w.type}"></span><span class="ht"><b>${esc(wTitle(w))}</b><small>${fmtLong(w.date)}</small></span><span class="chev">›</span></a>${e.note ? `<p class="small mute" style="margin:0 0 6px;white-space:pre-wrap">${esc(e.note)}</p>` : ''}<table class="htab"><colgroup><col><col><col></colgroup><thead><tr><th>Set</th><th>Weight</th><th>${ex.track === 'time' || e.sets.some(s => s.t != null) ? 'Time' : 'Reps'}</th></tr></thead><tbody>${e.sets.filter(s => filled(s)).map((s, j) => `<tr><td>${j + 1}</td><td>${s.w ? kg(s.w) + ' kg' : '–'}</td><td>${s.t != null ? fmtT(s.t) : s.r ?? (s.x ? 'done' : '–')}</td></tr>`).join('')}</tbody></table></div>`).join('');
   } else h += `<div class="empty">Not done yet.</div>`;
   view.innerHTML = h;
@@ -614,11 +614,11 @@ function bigChart(dates, vals, unit) {
   const W = Math.min(680, view.clientWidth - 60), H = 150, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, L = 34;
   const x = i => L + 6 + i / (vals.length - 1) * (W - L - 34), y = v => H - 22 - (v - mn) / r * (H - 40);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Best ${unit} per session">
-    <text x="0" y="${y(mx) + 4}" font-size="11" fill="#555">${kg(mx)}</text><text x="0" y="${y(mn) + 4}" font-size="11" fill="#555">${kg(mn)}</text>
-    <polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="#111" stroke-width="2.5"/>
-    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#111"/><circle class="hit" data-a="dot" data-x="${x(i)}" data-y="${y(v)}" data-t="${esc(fmtD(dates[i]))}: ${kg(v)} ${unit}" cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/>`).join('')}
-    <g class="tip" style="display:none"><rect rx="6" height="22" fill="#111"/><text font-size="12" font-weight="700" fill="#fff"></text></g>
-    ${dates.map((d, i) => (vals.length <= 8 || i % Math.ceil(vals.length / 6) === 0 || i === vals.length - 1) ? `<text x="${x(i)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="#555">${fmtD(d)}</text>` : '').join('')}</svg>`;
+    <text x="0" y="${y(mx) + 4}" font-size="11" fill="var(--mute)">${kg(mx)}</text><text x="0" y="${y(mn) + 4}" font-size="11" fill="var(--mute)">${kg(mn)}</text>
+    <polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+    ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acc)"/><circle class="hit" data-a="dot" data-x="${x(i)}" data-y="${y(v)}" data-t="${esc(fmtD(dates[i]))}: ${kg(v)} ${unit}" cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/>`).join('')}
+    <g class="tip" style="display:none"><rect rx="6" height="22" fill="#fff" stroke="#111" stroke-width="1"/><text font-size="12" font-weight="700" fill="#111"></text></g>
+    ${dates.map((d, i) => (vals.length <= 8 || i % Math.ceil(vals.length / 6) === 0 || i === vals.length - 1) ? `<text x="${x(i)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--mute)">${fmtD(d)}</text>` : '').join('')}</svg>`;
 }
 
 /* ---------- Backup ---------- */
@@ -717,7 +717,7 @@ document.addEventListener('click', async ev => {
     case 'rmexi': w.exercises.splice(+el.dataset.i, 1); save(); { const y = scrollY; render(); scrollTo(0, y); } toast('Exercise removed'); break;
     case 'openw': location.hash = '#summary-' + el.dataset.id; break;
     case 'dot': { const svg = el.ownerSVGElement, g = svg.querySelector('.tip'), t = g.querySelector('text'), rc = g.querySelector('rect');
-      svg.querySelectorAll('.hit').forEach(h => h.setAttribute('fill', 'transparent')); el.setAttribute('fill', 'rgba(0,0,0,.12)');
+      svg.querySelectorAll('.hit').forEach(h => h.setAttribute('fill', 'transparent')); el.setAttribute('fill', 'color-mix(in srgb,var(--acc) 25%,transparent)');
       t.textContent = el.dataset.t; g.style.display = ''; const bw = t.getComputedTextLength() + 14, W = svg.viewBox.baseVal.width;
       let x = +el.dataset.x - bw / 2; x = Math.max(0, Math.min(W - bw, x)); const y = Math.max(0, +el.dataset.y - 32);
       rc.setAttribute('x', x); rc.setAttribute('y', y); rc.setAttribute('width', bw); t.setAttribute('x', x + 7); t.setAttribute('y', y + 15); break; }
@@ -744,6 +744,7 @@ document.addEventListener('click', async ev => {
 /* swipe left on an in-progress workout to show Delete */
 let sw = null;
 document.addEventListener('touchstart', ev => {
+  if (ev.target.closest('.swdel')) { sw = null; return; } // tapping Delete must not close the row first
   const c = ev.target.closest('textarea,select,button') || (ev.target.closest('input') && !ev.target.closest('.setrow')) ? null : ev.target.closest('.swipe > .swc'); document.querySelectorAll('.swipe.open').forEach(o => { if (!c || o !== c.parentNode) { o.classList.remove('open', 'moving'); o.lastElementChild.style.transform = ''; } });
   if (!c) return; const t = ev.touches[0]; sw = {c, x: t.clientX, y: t.clientY, dx: 0, open: c.parentNode.classList.contains('open'), moved: false};
 }, {passive: true});
