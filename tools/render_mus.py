@@ -35,8 +35,10 @@ def render(name):
     side,m=M[name]
     m=ndimage.binary_dilation(m,iterations=1)&(base.mean(-1)>205)|m
     out=base.copy(); out[m]=RED
-    box=(35,30,258,615) if side=='f' else (362,30,585,615)
-    img=Image.fromarray(out.astype('uint8')).crop(box)
+    x0=35 if side=='f' else 362; S=223
+    ys=np.where(m)[0]; cy=(ys.min()+ys.max())//2
+    y0=int(min(max(cy-S//2,30),615-S))
+    img=Image.fromarray(out.astype('uint8')).crop((x0,y0,x0+S,y0+S))
     return img
 if __name__=='__main__':
     import sys

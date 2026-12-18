@@ -286,7 +286,13 @@ function addExercises(w, ids) {
   save();
 }
 async function saveWorkout(w) {
-  w.exercises.forEach(e => e.sets = e.sets.filter(s => filled(s)));
+  w.exercises.forEach(e => {
+    if (!e.sets.some(s => filled(s)) && e.sets.length) { // nothing typed: use the values shown as hints (last time), or mark the sets done
+      const lp = lastPerf(e.ex, w), ph = lp ? lp.e.sets.filter(s => filled(s)) : [];
+      e.sets = e.sets.map((s, j) => ph[j] ? {w: ph[j].w ?? null, r: ph[j].r ?? null, ...(ph[j].t != null ? {t: ph[j].t} : {}), ...(ph[j].x ? {x: true} : {})} : {w: null, r: null, x: true});
+    }
+    e.sets = e.sets.filter(s => filled(s));
+  });
   w.exercises = w.exercises.filter(e => e.sets.length || e.note);
   if (!w.exercises.length) { toast('Add at least one set first'); w.exercises.length || render(); return; }
   w.done = true; w.saved = Date.now();
@@ -394,9 +400,9 @@ function vSummary(id) {
   });
   const order = Object.entries(groups); // in the order the muscles were first trained
   let h = `<p class="mute" style="margin:4px 0 0"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>`;
-  h += `<h2>Muscles trained</h2>`;
-  h += order.map(([m, g]) => `<div class="mus"><h4>${muscleIcon(m, 46)}<span class="mn">${MNAME[m]}</span><span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
-    g.items.map(({ex, sets}) => { const b = best(sets); return `<li><a href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><span>${sets.length} × ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
+  h += `<h2>Muscles trained</h2><div class="mtiles">` + order.map(([m, g], k) => `<button class="mtile${k ? '' : ' on'}" data-a="msel" data-m="${m}">${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : muscleIcon(m, 90)}<b>${MNAME[m]}</b><span>${g.sets} sets</span></button>`).join('') + `</div>`;
+  h += order.map(([m, g], k) => `<div class="mus mpanel" data-m="${m}"${k ? ' hidden' : ''}><h4>${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
+    g.items.map(({ex, sets}) => { const b = best(sets); return `<li class="exli"><a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a><a href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><span>${sets.length} × ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
   // compared with last time: best weight only
   const seen = new Set();
   const cmp = w.exercises.map(e => {
@@ -636,6 +642,7 @@ document.addEventListener('click', async ev => {
     case 'mv': { const i = c.i, j = i + +el.dataset.d; [w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; save(); closeSheet(); render(); break; }
     case 'rmex': w.exercises.splice(c.i, 1); save(); closeSheet(); render(); break;
     case 'pm': c.m = el.dataset.m; $('#pchips').innerHTML = chips(c.m); pickList(); break;
+    case 'msel': view.querySelectorAll('.mtile').forEach(t => t.classList.toggle('on', t === el)); view.querySelectorAll('.mpanel').forEach(p => p.hidden = p.dataset.m !== el.dataset.m); break;
     case 'tog': { const id = el.dataset.id, k = c.sel.indexOf(id); k < 0 ? c.sel.push(id) : c.sel.splice(k, 1); pickList(); break; }
     case 'addsel': { const ww = c.w; addExercises(ww, c.sel); closeSheet(); render(); setTimeout(() => scrollTo(0, document.body.scrollHeight), 50); break; }
     case 'createex': openExForm(null, {w: c.w, q: c.q}); break;
