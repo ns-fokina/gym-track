@@ -183,7 +183,8 @@ function render() {
   const fn = {home: vHome, workout: vWorkout, summary: vSummary, insights: vInsights, library: vLibrary, exercise: vExercise}[r.name] || vHome;
   fn(r.id);
 }
-addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); });
+let prevHash = '#home';
+addEventListener('hashchange', ev => { prevHash = '#' + (ev.oldURL.split('#')[1] || 'home'); closeSheet(); render(); scrollTo(0, 0); });
 
 /* ---------- Home ---------- */
 const TYPE_MUSCLES = {upper: ['chest', 'shoulders', 'lats', 'upper_back', 'biceps', 'triceps'], glutes: ['glutes', 'abductors'], legs: ['quadriceps', 'hamstrings', 'adductors', 'calves']};
@@ -392,24 +393,39 @@ function vSummary(id) {
     ex.muscles.forEach(m => { (groups[m] = groups[m] || {sets: 0, items: []}); groups[m].sets += sets.length; groups[m].items.push({ex, e, sets}); });
   });
   const order = Object.entries(groups); // in the order the muscles were first trained
-  let h = `<p class="mute" style="margin:4px 0 0"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>
-    <div class="big"><div><b>${w.exercises.length}</b><span>exercises</span></div><div><b>${nSets(w)}</b><span>sets</span></div><div><b>${Math.round(volume(w)).toLocaleString('en-GB')}</b><span>kg volume</span></div></div>`;
-  // muscle bar
-  const tot = order.reduce((a, [, g]) => a + g.sets, 0) || 1;
-  h += `<h2>Muscles trained</h2><div class="ins" style="text-align:center;background:#fff">${bodySVG(order.map(([m]) => m), [], 220)}</div>`;
-  h += order.map(([m, g]) => `<div class="mus"><h4>${muscleIcon(m, 46)}${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
-    g.items.map(({ex, sets}) => { const b = best(sets); return `<li><span>${esc(ex.name)}</span><span>${sets.length} × · best ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
-  // compared with last
+  let h = `<p class="mute" style="margin:4px 0 0"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>`;
+  h += `<h2>Muscles trained</h2>`;
+  h += order.map(([m, g]) => `<div class="mus"><h4>${muscleIcon(m, 46)}<span class="mn">${MNAME[m]}</span><span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
+    g.items.map(({ex, sets}) => { const b = best(sets); return `<li><a href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><span>${sets.length} × ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
+  // compared with last time: best weight only
+  const seen = new Set();
   const cmp = w.exercises.map(e => {
-    const lp = lastPerf(e.ex, w); if (!lp) return null;
-    const a = best(lp.e.sets), b = best(e.sets); if (!a || !b) return null;
-    return {ex: getEx(e.ex), a, b, d: (b.w ?? 0) - (a.w ?? 0), dr: (b.r ?? 0) - (a.r ?? 0), when: lp.w.date};
+    if (seen.has(e.ex)) return null; seen.add(e.ex);
+    const cur = Math.max(0, ...w.exercises.filter(x => x.ex === e.ex).flatMap(x => x.sets).map(s => s.w || 0));
+    if (!cur) return null;
+    const lp = lastWeighted(e.ex, w); if (!lp) return null;
+    return {ex: getEx(e.ex), a: lp.wt, b: cur, d: cur - lp.wt, when: lp.w.date};
   }).filter(Boolean);
   if (cmp.length) {
-    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="prog" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="nm">${esc(c.ex.name)}</div><div class="sub">${esc(setTxt(c.a))} on ${fmtD(c.when)} → ${esc(setTxt(c.b))}</div></div>${deltaTag(c.d, c.dr)}</div>`).join('') + `</div>`;
+    h += `<h2>Compared with last time</h2><div class="ins">` + cmp.map(c => `<div class="cmp"><a href="#exercise-${esc(c.ex.id)}">${thumb(c.ex)}</a><div><a class="nm" href="#exercise-${esc(c.ex.id)}">${esc(c.ex.name)}</a><div class="sub">${kg(c.a)} kg → ${kg(c.b)} kg</div></div><span class="delta ${c.d > 0 ? 'up' : c.d < 0 ? 'down' : 'flat'}">${c.d > 0 ? '+' : ''}${c.d ? kg(c.d) + ' kg' : 'same'} in ${period(c.when, w.date)}</span></div>`).join('') + `</div>`;
   }
   h += `<button class="btn sec" data-a="editw" style="margin-top:16px">Edit workout</button><a class="btn ghost" href="#insights-${w.type}" style="margin-top:6px">See ${TYPES[w.type].name.toLowerCase()} insights</a>`;
   view.innerHTML = h;
+}
+function lastWeighted(exId, beforeW) {
+  const ws = done().filter(x => x.id !== beforeW.id && (x.date < beforeW.date || (x.date === beforeW.date && (x.created || 0) < (beforeW.created || 0))));
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const wt = Math.max(0, ...ws[i].exercises.filter(x => x.ex === exId).flatMap(x => x.sets).map(s => s.w || 0));
+    if (wt) return {w: ws[i], wt};
+  }
+  return null;
+}
+function period(from, to) {
+  const d = Math.max(1, Math.round((new Date(to) - new Date(from)) / 864e5));
+  if (d < 7) return d === 1 ? '1 day' : d + ' days';
+  if (d < 45) { const k = Math.round(d / 7); return k === 1 ? '1 week' : k + ' weeks'; }
+  if (d < 365) { const k = Math.round(d / 30.4); return k === 1 ? '1 month' : k + ' months'; }
+  const y = Math.round(d / 365); return y === 1 ? '1 year' : y + ' years';
 }
 function deltaTag(d, dr = 0, unit = 'kg') {
   if (d > 0) return `<span class="delta up">+${kg(d)} ${unit}</span>`;
@@ -527,7 +543,7 @@ function libList() {
 }
 function vExercise(id) {
   const ex = getEx(id);
-  setTop(ex.name, {back: '#library', act: `<button class="link" data-a="editex" data-id="${esc(id)}">Edit</button>`});
+  setTop(ex.name, {back: /^#(summary|workout|insights)-/.test(prevHash) ? prevHash : '#library', act: `<button class="link" data-a="editex" data-id="${esc(id)}">Edit</button>`});
   const f = frames(ex);
   const hist = done().map(w => ({w, e: merged(w).find(e => e.ex === id)})).filter(x => x.e && best(x.e.sets));
   const weighted = hist.filter(x => best(x.e.sets).w).length >= 2 || (hist.length === 1 && best(hist[0].e.sets).w);
