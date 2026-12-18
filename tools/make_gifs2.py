@@ -24,6 +24,7 @@ for g in range(0, 256, 8): _p += [g, g, g]
 _p += [0xe5, 0x39, 0x35, 0xf5, 0xa3, 0xa1, 0xd9, 0xd9, 0xd9, 0xe6, 0xe6, 0xe6, 0xc0, 0x40, 0x3c, 0xee, 0x80, 0x7c]
 PAL.putpalette(_p + [255, 255, 255] * (256 - len(_p) // 3))
 for k, ex in seed['exercises'].items():
+    if ex['image'].endswith('.jpg'): continue
     eid = EK[k]
     from bodymap import FRONT_KEYS
     side = 'front' if any(m in FRONT_KEYS for m in ex['muscles']) else 'back'

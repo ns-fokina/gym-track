@@ -10,7 +10,9 @@ const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(
 const fmtD = (s, o={day:'numeric',month:'short'}) => parseD(s).toLocaleDateString('en-GB', o);
 const fmtLong = s => parseD(s).toLocaleDateString('en-GB', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
 const num = v => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
-const filled = s => s.r != null || s.w != null || !!s.x;
+const filled = s => s.r != null || s.w != null || s.t != null || !!s.x;
+const fmtT = t => t == null ? '–' : `${Math.floor(t / 60)}:${pad(Math.round(t % 60))}`;
+const parseT = v => { v = String(v).trim(); if (!v) return null; const m = v.match(/^(\d+)(?::(\d{1,2}))?$/); if (!m) return null; return m[2] != null ? +m[1] * 60 + +m[2] : +m[1]; };
 const kg = n => n == null ? '–' : (Math.round(n * 100) / 100).toString();
 
 /* ---------- reference data ---------- */
@@ -119,10 +121,10 @@ function lastPerf(exId, beforeW) {
   }
   return null;
 }
-const setTxt = s => (!s.w && s.r == null) ? "done" : s.w ? `${kg(s.w)} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} reps`;
+const setTxt = s => s.t != null ? (s.w ? `${kg(s.w)} kg × ${fmtT(s.t)}` : fmtT(s.t)) : (!s.w && s.r == null) ? "done" : s.w ? `${kg(s.w)} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} reps`;
 function best(sets) {
   let b = null;
-  sets.forEach(s => { if (s.r == null && s.w == null) return; if (!b || (s.w ?? -1) > (b.w ?? -1) || ((s.w ?? -1) === (b.w ?? -1) && (s.r ?? 0) > (b.r ?? 0))) b = s; });
+  sets.forEach(s => { if (s.r == null && s.w == null && s.t == null) return; if (!b || (s.w ?? -1) > (b.w ?? -1) || ((s.w ?? -1) === (b.w ?? -1) && ((s.r ?? 0) > (b.r ?? 0) || ((s.r ?? 0) === (b.r ?? 0) && (s.t ?? 0) > (b.t ?? 0))))) b = s; });
   return b;
 }
 const merged = w => { const m = new Map(); w.exercises.forEach(e => { const x = m.get(e.ex); if (x) { x.sets = x.sets.concat(e.sets); if (e.note) x.note = [x.note, e.note].filter(Boolean).join('\n'); } else m.set(e.ex, {ex: e.ex, note: e.note, sets: [...e.sets]}); }); return [...m.values()]; };
@@ -250,10 +252,10 @@ function exBlock(w, e, i) {
     <div class="exhead">${thumb(ex)}<a class="name" href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><button class="more" data-a="exmenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
     <textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Add notes here…">${esc(e.note || '')}</textarea>
     ${lp ? `<div class="last">Last time, ${esc(fmtD(lp.w.date))}: ${esc(ph.map(setTxt).join(' · '))}</div>` : ''}
-    <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>REPS</th><th></th></tr></thead><tbody>
+    <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>${ex.track === 'time' ? 'TIME' : 'REPS'}</th><th></th></tr></thead><tbody>
     ${e.sets.map((s, j) => `<tr><td class="n">${j + 1}</td>
       <td><input inputmode="decimal" data-in="w" data-i="${i}" data-j="${j}" value="${s.w ?? ''}" placeholder="${ph[j]?.w != null ? kg(ph[j].w) : '–'}" aria-label="Set ${j+1} weight"></td>
-      <td><input inputmode="numeric" data-in="r" data-i="${i}" data-j="${j}" value="${s.r ?? ''}" placeholder="${ph[j]?.r ?? '–'}" aria-label="Set ${j+1} reps"></td>
+      <td>${ex.track === 'time' ? `<input inputmode="numeric" data-in="t" data-i="${i}" data-j="${j}" value="${s.t != null ? fmtT(s.t) : ''}" placeholder="${ph[j]?.t != null ? fmtT(ph[j].t) : 'm:ss'}" aria-label="Set ${j+1} time">` : `<input inputmode="numeric" data-in="r" data-i="${i}" data-j="${j}" value="${s.r ?? ''}" placeholder="${ph[j]?.r ?? '–'}" aria-label="Set ${j+1} reps">`}</td>
       <td class="x"><button class="del" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j+1}">×</button></td></tr>`).join('')}
     </tbody></table>
     <button class="addset" data-a="addset" data-i="${i}">+ Add set</button>
@@ -321,7 +323,7 @@ function pickList() {
 /* ---------- Exercise create / edit ---------- */
 function openExForm(id, from) {
   const ex = id ? getEx(id) : {name: from?.q || '', equipment: 'none', muscles: [], secondary: []};
-  sheetCtx = {kind: 'exform', id, from, d: {name: ex.name, equipment: ex.equipment, muscles: [...ex.muscles], secondary: [...(ex.secondary || [])], image: ex.image || null, frames: ex.frames || null, libRef: ex.libRef || null, newBlob: null}};
+  sheetCtx = {kind: 'exform', id, from, d: {name: ex.name, equipment: ex.equipment, muscles: [...ex.muscles], secondary: [...(ex.secondary || [])], image: ex.image || null, frames: ex.frames || null, libRef: ex.libRef || null, track: ex.track || 'reps', newBlob: null}};
   drawExForm();
 }
 function drawExForm() {
@@ -333,6 +335,7 @@ function drawExForm() {
       <div><label class="btn sec" style="width:auto">Choose image<input type="file" accept="image/*" data-in="img" hidden></label>
       <p class="small mute" style="margin:6px 0 0">PNG, JPG or GIF. GIFs stay animated.</p>${prev ? `<button class="link" data-a="noimg" style="padding-left:0">Remove image</button>` : ''}</div></div>
     <label class="f" for="exname">Title</label><input class="inp" id="exname" data-in="exname" value="${esc(d.name)}" placeholder="e.g. Hip Thrust (Smith Machine)">
+    <label class="f">Track</label><div class="eqs">${[['reps', 'Weight & reps'], ['time', 'Weight & time']].map(([v, n]) => `<button class="${d.track === v ? 'on' : ''}" data-a="track" data-v="${v}">${n}</button>`).join('')}</div>
     <label class="f">Equipment</label><div class="eqs">${EQUIP.map(q => `<button class="${d.equipment === q ? 'on' : ''}" data-a="eq" data-q="${q}">${EQNAME[q]}</button>`).join('')}</div>
     <label class="f">Main muscles</label>${grid('muscles')}
     <details style="margin-top:14px"><summary class="mute" style="font-weight:600">Secondary muscles (optional)</summary>${grid('secondary')}</details>
@@ -355,6 +358,7 @@ async function saveExForm() {
   const id = c.id || 'c_' + uid();
   const base = S.exercises[id] || LIBMAP[id] || {};
   const ex = {id, name: d.name, equipment: d.equipment, muscles: d.muscles, secondary: d.secondary.filter(m => !d.muscles.includes(m)), custom: base.custom ?? !LIBMAP[id]};
+  if (d.track === 'time') ex.track = 'time';
   if (d.newBlob) { await store.set('img:' + id, d.newBlob); delete imgURL[id]; await loadImg(id); ex.image = 'idb:' + id; }
   else if (d.image) ex.image = d.image;
   else if (d.frames) ex.frames = d.frames;
@@ -424,17 +428,18 @@ function vInsights(type) {
   const series = {};
   ws.forEach((w, wi) => merged(w).forEach(e => {
     const b = best(e.sets); if (!b) return;
-    (series[e.ex] = series[e.ex] || []).push({wi, date: w.date, w: b.w, r: b.r, vol: e.sets.reduce((a, s) => a + (s.w || 0) * (s.r || 0), 0)});
+    (series[e.ex] = series[e.ex] || []).push({wi, date: w.date, w: b.w, r: b.r ?? b.t, tm: b.r == null && b.t != null, vol: e.sets.reduce((a, s) => a + (s.w || 0) * (s.r || 0), 0)});
   }));
   const prog = Object.entries(series).filter(([, s]) => s.length >= 2).map(([id, s0]) => {
     const sw = s0.filter(p => p.w);
     const weighted = sw.length >= 2, s = weighted ? sw : s0;
     const vals = s.map(p => weighted ? p.w : p.r);
+    const timed = !weighted && s.every(p => p.tm);
     const first = vals[0], last = vals[vals.length - 1];
     const days = (parseD(s[s.length - 1].date) - parseD(s[0].date)) / 864e5;
     const perWk = days > 0 ? (last - first) / (days / 7) : 0;
     let stall = 1; for (let i = vals.length - 2; i >= 0 && vals[i] === last; i--) stall++;
-    return {id, ex: getEx(id), s, vals, weighted, first, last, d: last - first, perWk, stall, max: Math.max(...vals)};
+    return {id, ex: getEx(id), s, vals, weighted, timed, first, last, d: last - first, perWk, stall, max: Math.max(...vals)};
   }).sort((a, b) => b.d - a.d || b.s.length - a.s.length);
 
   // muscles per workout (exercise counts)
@@ -473,7 +478,7 @@ function vInsights(type) {
   h += `<h2>Highlights</h2><div class="ins">${notes.length ? notes.map(([c, t]) => `<div class="insight"><i style="background:${c}"></i><p>${t}</p></div>`).join('') : '<p class="mute">Log a couple more workouts to see trends.</p>'}</div>`;
 
   // ---- progress list
-  h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog" href="#exercise-${esc(p.id)}" style="color:inherit"><div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d >= 0 ? 'var(--good)' : 'var(--bad)')}${deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d)}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
+  h += `<h2>Progress by exercise</h2><p class=\"mute small\" style=\"margin-top:-4px\">Best set each session: weight if logged, otherwise reps.</p><div class="ins">${prog.length ? prog.map(p => `<a class="prog" href="#exercise-${esc(p.id)}" style="color:inherit"><div><div class="nm">${esc(p.ex.name)}</div><div class="sub">${p.weighted ? `${kg(p.first)} → ${kg(p.last)} kg` : p.timed ? `${fmtT(p.first)} → ${fmtT(p.last)}` : `${p.first} → ${p.last} reps`} · ${p.s.length} sessions</div></div>${spark(p.vals, p.d >= 0 ? 'var(--good)' : 'var(--bad)')}${(p.timed ? deltaTag(0, 0) : deltaTag(p.weighted ? p.d : 0, p.weighted ? 0 : p.d))}</a>`).join('') : '<p class="mute">No exercise repeated yet.</p>'}</div>`;
 
   // ---- heatmap muscles x workouts
   const rows = allM.sort((a, b) => mPer.reduce((s, c) => s + (c[b] || 0), 0) - mPer.reduce((s, c) => s + (c[a] || 0), 0));
@@ -515,7 +520,7 @@ function vExercise(id) {
   const hist = done().map(w => ({w, e: merged(w).find(e => e.ex === id)})).filter(x => x.e && best(x.e.sets));
   const weighted = hist.filter(x => best(x.e.sets).w).length >= 2 || (hist.length === 1 && best(hist[0].e.sets).w);
   const ch = weighted ? hist.filter(x => best(x.e.sets).w) : hist;
-  const vals = ch.map(x => weighted ? best(x.e.sets).w : best(x.e.sets).r);
+  const vals = ch.map(x => weighted ? best(x.e.sets).w : (best(x.e.sets).r ?? best(x.e.sets).t ?? 0));
   let h = f.length ? `<img class="hero${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="">` : '';
   h += `<div class="kv"><span class="tag">${esc(EQNAME[ex.equipment] || ex.equipment)}</span>${ex.muscles.map(m => `<span class="tag" style="background:${MCOL[m]};color:#fff">${MNAME[m]}</span>`).join('')}${(ex.secondary || []).map(m => `<span class="tag">${MNAME[m]}</span>`).join('')}${S.exercises[id]?.custom ? '<span class="tag">Custom</span>' : ''}</div>`;
   h += `<div class="ins" style="text-align:center;background:#fff;color:#333">${bodySVG(ex.muscles, ex.secondary || [], 190)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
@@ -588,7 +593,7 @@ document.addEventListener('click', async ev => {
       save(); render(); toast('Copied. Change the weights as you go.'); break;
     }
     case 'pick': openPicker(w); break;
-    case 'addset': { const e = w.exercises[+el.dataset.i], l = e.sets[e.sets.length - 1]; e.sets.push({w: l?.w ?? null, r: l?.r ?? null}); save(); const y = scrollY; render(); scrollTo(0, y); break; }
+    case 'addset': { const e = w.exercises[+el.dataset.i], l = e.sets[e.sets.length - 1]; e.sets.push({w: l?.w ?? null, r: l?.r ?? null, ...(l?.t != null ? {t: l.t} : {})}); save(); const y = scrollY; render(); scrollTo(0, y); break; }
     case 'delset': { const e = w.exercises[+el.dataset.i]; e.sets.splice(+el.dataset.j, 1); save(); const y = scrollY; render(); scrollTo(0, y); break; }
     case 'exmenu': {
       const i = +el.dataset.i;
@@ -610,6 +615,7 @@ document.addEventListener('click', async ev => {
     case 'mus': { const arr = c.d[el.dataset.k], m = el.dataset.m, k = arr.indexOf(m); k < 0 ? arr.push(m) : arr.splice(k, 1); el.classList.toggle('on', k < 0); break; }
     case 'noimg': c.d.image = null; c.d.frames = null; c.d.libRef = null; c.d.newBlob = null; drawExForm(); break;
     case 'saveex': saveExForm(); break;
+    case 'track': c.d.track = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); break;
     case 'delex': if (el.dataset.sure) { delete S.exercises[c.id]; await store.del('img:' + c.id); await saveNow(); closeSheet(); location.hash = '#library'; } else { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; } break;
     case 'seg': location.hash = '#insights-' + el.dataset.t; break;
     case 'lm': libM = el.dataset.m; $('#lchips').innerHTML = chips(libM).replaceAll('data-a="pm"', 'data-a="lm"'); libList(); break;
@@ -622,6 +628,7 @@ document.addEventListener('input', ev => {
   const el = ev.target, k = el.dataset.in; if (!k) return;
   const r = route(), w = r.name === 'workout' ? getW(r.id) : null, c = sheetCtx;
   if (k === 'w' || k === 'r') { w.exercises[+el.dataset.i].sets[+el.dataset.j][k] = num(el.value); save(); }
+  else if (k === 't') { w.exercises[+el.dataset.i].sets[+el.dataset.j].t = parseT(el.value); save(); }
   else if (k === 'note') { w.exercises[+el.dataset.i].note = el.value; grow(el); save(); }
   else if (k === 'wtitle') { w.title = el.value; save(); }
   else if (k === 'wdate') { if (el.value) { w.date = el.value; save(); } }

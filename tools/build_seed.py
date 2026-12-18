@@ -15,26 +15,28 @@ EX = {
  'u_platefront': ('Plate Front Raise', 'plate', ['shoulders'], [], 'Front_Plate_Raise'),
  'u_ropepd': ('Triceps Rope Pushdown (Cable)', 'machine', ['triceps'], [], 'Triceps_Pushdown_-_Rope_Attachment'),
  'u_tripd': ('Triceps Pushdown (Cable)', 'machine', ['triceps'], [], 'Triceps_Pushdown'),
- 'u_tri1': ('Single-Arm Triceps Pushdown (Cable)', 'machine', ['triceps'], [], 'Cable_One_Arm_Tricep_Extension'),
+ 'u_trikick': ('Triceps Kickback (Cable)', 'machine', ['triceps'], [], 'Cable_One_Arm_Tricep_Extension'),
+ 'u_triext1': ('Single-Arm Cable Triceps Extension', 'machine', ['triceps'], [], 'Cable_One_Arm_Tricep_Extension'),
  'u_tribent': ('Bent-Over Triceps Extension (Cable)', 'machine', ['triceps'], [], 'Cable_Rope_Overhead_Triceps_Extension'),
  'u_declcrunch': ('Decline Bench Crunch', 'none', ['abdominals'], [], 'Decline_Crunch'),
  'u_benchlr': ('Lying Leg Raise (Bench)', 'none', ['abdominals'], [], 'Flat_Bench_Lying_Leg_Raise'),
  'u_captain': ("Captain's Chair Leg Raise", 'none', ['abdominals'], [], 'Knee_Hip_Raise_On_Parallel_Bars'),
  'u_bandpu': ('Band-Assisted Pull-Up', 'resistance band', ['lats'], ['biceps', 'upper_back'], 'Band_Assisted_Pull-Up'),
  'u_kneepu': ('Knee Push-Up', 'none', ['chest'], ['triceps', 'shoulders'], 'Pushups'),
- 'u_mrow': ('Seated Row (Machine)', 'machine', ['upper_back'], ['lats', 'biceps'], 'Leverage_Iso_Row'),
+ 'u_mrow': ('Low Row (Machine)', 'machine', ['upper_back'], ['lats', 'biceps'], 'Leverage_Iso_Row'),
+ 'u_rowvt': ('Seated Row (Vertical Grip, Top Handles)', 'machine', ['upper_back'], ['lats', 'biceps'], 'Leverage_Iso_Row'),
+ 'u_rowub': ('Seated Row (Upper Back, Horizontal Grip)', 'machine', ['upper_back'], ['shoulders', 'lats'], 'Leverage_High_Row'),
+ 'u_shpress': ('Shoulder Press (Machine)', 'machine', ['shoulders'], ['triceps'], 'Leverage_Shoulder_Press'),
  'u_isorow': ('Iso-Lateral Row (Machine)', 'machine', ['upper_back'], ['lats', 'biceps'], 'Leverage_High_Row'),
- 'u_sapd': ('Straight-Arm Pulldown (Cable)', 'machine', ['lats'], [], 'Straight-Arm_Pulldown'),
  'u_plank': ('Plank', 'none', ['abdominals'], [], 'Plank'),
  'u_levpress': ('Shoulder Press (Plate-Loaded Machine)', 'machine', ['shoulders'], ['triceps'], 'Leverage_Shoulder_Press'),
  'u_crunch': ('Crunch', 'none', ['abdominals'], [], 'Crunches'),
- 'u_scissor': ('Scissor Kicks', 'none', ['abdominals'], [], 'Scissor_Kick'),
+ 'u_flutter': ('Flutter Kicks', 'none', ['abdominals'], [], 'Scissor_Kick'),
  'u_russian': ('Russian Twist', 'none', ['abdominals'], [], 'Russian_Twist'),
  'u_upright': ('Upright Row (Dumbbell)', 'dumbbell', ['shoulders'], ['traps'], 'Standing_Dumbbell_Upright_Row'),
  'u_landmine': ('Landmine Row (Barbell)', 'barbell', ['upper_back'], ['lats', 'biceps'], 'T-Bar_Row_with_Handle'),
  'u_ohp': ('Overhead Press (Barbell)', 'barbell', ['shoulders'], ['triceps'], 'Standing_Military_Press'),
  'u_facepull': ('Face Pull (Cable)', 'machine', ['shoulders'], ['upper_back'], 'Face_Pull'),
- 'u_curl1': ('Single-Arm Biceps Curl (Cable)', 'machine', ['biceps'], [], 'Standing_One-Arm_Cable_Curl'),
  'u_bbrow': ('Bent-Over Row (Barbell)', 'barbell', ['upper_back'], ['lats', 'biceps'], 'Bent_Over_Barbell_Row'),
  # glutes
  'g_abd_fwd': ('Hip Abduction, Leaning Forward (Machine)', 'machine', ['abductors'], ['glutes'], 'Thigh_Abductor'),
@@ -68,18 +70,19 @@ EX = {
  'l_revlunge': ('Reverse Lunge (Barbell)', 'barbell', ['quadriceps'], ['glutes'], 'Barbell_Lunge'),
 }
 
-def S(n, r, w=None, ws=None, x=False):
+def S(n, r, w=None, ws=None, x=False, t=None):
     """n sets of r reps; ws = per-set weights list"""
     out = []
     for i in range(n):
         s = {'w': (ws[i] if ws and i < len(ws) else w), 'r': r}
         if x: s['x'] = 1
+        if t: s['t'] = t
         out.append(s)
     return out
 
-def E(ex, n, r, note='', w=None, ws=None, rng=None, x=False):
+def E(ex, n, r, note='', w=None, ws=None, rng=None, x=False, t=None):
     if rng: note = (note + ' ' if note else '') + f'(план: {rng} повт.)'
-    return {'ex': ex, 'note': note, 'sets': S(n, r, w, ws, x)}
+    return {'ex': ex, 'note': note, 'sets': S(n, r, w, ws, x, t)}
 
 W = []
 def add(type_, date, title, exs):
@@ -92,40 +95,40 @@ add('upper', '2026-11-10', 'Upper body', [
 add('upper', '2026-11-17', 'Upper body', [
  E('u_bandpu', 3, 7), E('u_kneepu', 3, 10, 'Руки широко расставлены, ладони смотрят друг на друга'),
  E('u_mrow', 3, 10, 'Low Row тренажер'), E('u_isorow', 3, 10, 'Row'), E('u_platefront', 3, 10),
- E('u_mrow', 3, 10, 'Тренажер Upper Back, где держать надо ручки горизонтально, а не вертикально, локти в стороны'),
- E('u_sapd', 3, 10, 'Стоять прямо. Блок не самый широкий.'),
- E('u_captain', 3, 4, 'Ноги чуть согнуты в коленях', rng='4-10'), E('u_plank', 3, None, 'Ладони прямые, смотрят вверх', x=True)])
+ E('u_rowub', 3, 10, 'Тренажер Upper Back, где держать надо ручки горизонтально, а не вертикально, локти в стороны'),
+ E('u_tripd', 3, 10, 'Стоять прямо. Блок не самый широкий.'),
+ E('u_captain', 3, 4, 'Ноги чуть согнуты в коленях', rng='4-10'), E('u_plank', 3, None, 'Ладони прямые, смотрят вверх', t=50)])
 add('upper', '2026-11-24', 'Upper body', [
  E('u_cgpd', 3, 12, 'Тяга к груди. Сидение 1'),
  E('u_srow', 3, 12, 'Ручки отдельные. Сначала хват горизонтальный, потом подтягивать к груди 90 градусов, постепенно руки ставя вертикально (ладони)'),
  E('u_levpress', 3, 8, 'Запястия не перегибаем. Локти вертикально'),
  E('u_latraise', 3, 10, 'Одна гантеля и одна рука. Потом поменять'), E('u_latpd_m', 3, 10),
- E('u_tri1', 3, 8, 'Высота тренажера: 15'),
+ E('u_trikick', 3, 8, 'Высота тренажера: 15'),
  E('u_crunch', 3, 10, '1/4 упражнений на пресс. Ноги подняты, руки направлены к ногам.', rng='10-15'),
- E('u_scissor', 3, 10, '2/4. Руки под ягодицами, поясница внизу. Ноги согнуты, работают по отдельности. Ноги вниз-вверх', rng='10-15'),
- E('u_russian', 3, 10, '3/4. Вес шарик 3', rng='10-15'), E('u_plank', 3, None, '4/4', x=True)])
+ E('u_flutter', 3, 10, '2/4. Руки под ягодицами, поясница внизу. Ноги согнуты, работают по отдельности. Ноги вниз-вверх', rng='10-15'),
+ E('u_russian', 3, 10, '3/4. Вес шарик 3', rng='10-15'), E('u_plank', 3, None, '4/4', t=50)])
 add('upper', '2026-12-01', 'Upper body', [
  E('u_vrow', 3, 12, 'Одна рука. Сначала хват горизонтальный, потом тянуть ее к себе вертикально. Локоть чуть в сторону, кисть прямая, внизу'),
  E('u_latpd_c', 3, 12),
- E('u_mrow', 3, 12, 'Высота сидения 3-4. Машина, где хват вертикальный за самый верх. С каждой стороны по 10 кг. Работает сначала одна рука, потом вторая. Плечо не двигается, локоть чуть в сторону, грудь уперта вперед.', w=20),
+ E('u_rowvt', 3, 12, 'Высота сидения 3-4. Машина, где хват вертикальный за самый верх. С каждой стороны по 10 кг. Работает сначала одна рука, потом вторая. Плечо не двигается, локоть чуть в сторону, грудь уперта вперед.', w=20),
  E('u_upright', 3, 10, 'Две гантели по 3кг. Плечи опущены, грудь расправлена. Руки поднимаются наверх и чуть вперед к груди', w=3),
- E('u_levpress', 3, 12, 'Машина без блинов. Кисти прямые. Руки вертикальны, локти друг к другу'),
+ E('u_shpress', 3, 12, 'Машина без блинов. Кисти прямые. Руки вертикальны, локти друг к другу'),
  E('u_tribent', 3, 10, 'Высота 15. Ноги согнуты. Спина параллельна полу.'),
  E('u_declcrunch', 3, 15, '3 подхода: сначала скамья чуть внизу, потом сильно внизу.', rng='15-25')])
 add('upper', '2026-12-08', 'Upper body', [
  E('u_cgpd', 3, 10),
- E('u_isorow', 3, 10, 'Высота сидения 3-4. Машина, где хват вертикальный за самый верх. С каждой стороны по 10 кг. Работает сначала одна рука, потом вторая. Плечо не двигается, локоть чуть в сторону, грудь уперта вперед.', w=20),
+ E('u_rowvt', 3, 10, 'Высота сидения 3-4. Машина, где хват вертикальный за самый верх. С каждой стороны по 10 кг. Работает сначала одна рука, потом вторая. Плечо не двигается, локоть чуть в сторону, грудь уперта вперед.', w=20),
  E('u_landmine', 3, 10, 'Железный бар, железная ручка. Спина опущена, плечи внизу, грудь расправлена.'),
  E('u_ohp', 3, 10, 'Бар с пластмассовыми краями (~10кг). Локти внутрь и чуть вперед', w=10),
  E('u_latraise', 3, 10, 'Гантели по 3 кг. Локти чуть согнуты и угол зафиксирован. Хват горизонтальный. Махи в стороны, чуть впереди руки. Шею и плечи стараться не напрягать', w=3),
- E('u_isorow', 3, 10, 'Сет 1/2. Тренажер Upper Back, где держать надо ручки горизонтально, а не вертикально, локти в стороны'),
+ E('u_rowub', 3, 10, 'Сет 1/2. Тренажер Upper Back, где держать надо ручки горизонтально, а не вертикально, локти в стороны'),
  E('u_facepull', 3, 10, 'Сет 2/2. Высота 27 примерно. Вес не помню :)'),
- E('u_curl1', 3, 10, 'Крепление кабеля сверху. Ручка одна (на веревках, треугольная).'),
+ E('u_triext1', 3, 10, 'Крепление кабеля сверху. Ручка одна (на веревках, треугольная).'),
  E('u_declcrunch', 3, 15, 'Первый раз просто. Потом с блином 5кг', ws=[None, 5, 5]),
  E('u_benchlr', 3, 10)])
 add('upper', '2026-12-15', 'Upper body', [
  E('u_vrow', 3, 12, 'Не помню, сколько кг('), E('u_cgpd', 3, 12),
- E('u_mrow', 3, 12), E('u_latpd_c', 3, 12), E('u_bbrow', 3, 12), E('u_tripd', 3, 12)])
+ E('u_rowvt', 3, 12), E('u_latpd_c', 3, 12), E('u_bbrow', 3, 12), E('u_tripd', 3, 12)])
 
 # ---------------- Glutes ----------------
 add('glutes', '2026-11-12', 'Glutes', [
@@ -221,14 +224,29 @@ def apply_weights(W):
             assert len(sets) == len(wl), (w['id'], e['ex'], len(sets), wl)
             for s, v in zip(sets, wl): s['w'] = v
 
+PHOTO = {
+ 'u_flutter': 'Flutter Kicks.png', 'u_triext1': 'Single-arm cable tricep extension.png', 'u_bbrow': 'bentover row barbell.jpg',
+ 'u_crunch': 'crunch.jpg', 'u_declcrunch': 'decline crunch.jpg', 'u_facepull': 'face pull.jpg', 'u_frontraise': 'front raise dumbbell.jpg',
+ 'u_isorow': 'iso lateral row.jpg', 'u_kneepu': 'kneeling pushup.jpg', 'u_landmine': 'langmine row.jpg', 'u_cgpd': 'lat pulldown close grip.jpg',
+ 'u_latpd_m': 'lat pulldown machine.jpg', 'u_latraise': 'lateral raise dumbbell.jpg', 'u_captain': 'leg raise parallel bars.jpg',
+ 'u_mrow': 'low row machine.jpg', 'u_ohp': 'overhead press barbell.jpg', 'u_plank': 'plank.jpg', 'u_platefront': 'plate front raise.jpg',
+ 'u_bandpu': 'pullup band.jpg', 'u_russian': 'russian twist.jpg', 'u_srow': 'seated cable row (bar grip).jpg', 'u_vrow': 'seated cable row (v grip) (cable).jpg',
+ 'u_rowub': 'seated row (upper back ручки горизонтально).png', 'u_rowvt': 'seated row (вертикальный хват за самый верх).png',
+ 'u_shpress': 'shoulder press machine.png', 'u_levpress': 'shoulder press.jpg', 'u_tribent': 'single arm triceps pushdown cable.jpg',
+ 'u_trikick': 'triceps kickbacks cable.jpg', 'u_ropepd': 'triceps rope pushdown.jpg', 'u_tripd': 'tricpes pushdown.jpg',
+ 'u_upright': 'upright row dumbbell.jpg', 'u_benchlr': 'подъем ног на скамье.png',
+}
 exercises = {}
 for k, (name, eq, mus, sec, src) in EX.items():
-    exercises[k] = {'id': k, 'name': name, 'equipment': eq, 'muscles': mus, 'secondary': sec, 'image': f'img/{k}.gif', 'src': src, 'custom': False}
+    exercises[k] = {'id': k, 'name': name, 'equipment': eq, 'muscles': mus, 'secondary': sec, 'image': f'img/{k}.jpg' if k in PHOTO else f'img/{k}.gif', 'src': src, 'custom': False}
 used = {e['ex'] for w in W for e in w['exercises']}
 apply_weights(W)
 assert used <= set(EX), used - set(EX)
 assert not (set(EX) - used), set(EX) - used
-seed = {'v': 1, 'seedRev': 2, 'exercises': exercises, 'workouts': W}
+for k in exercises:
+    if k == 'u_plank': exercises[k]['track'] = 'time'
+seed = {'v': 1, 'seedRev': 3, 'exercises': exercises, 'workouts': W}
 open(out_seed, 'w').write('// Historic workouts transcribed from Hevy (Nov-Dec 2026) and Kirill\'s exercise library\nwindow.SEED = ' + json.dumps(seed, ensure_ascii=False, indent=0).replace('\n', '') + ';\n')
+open('/home/user/tools/photo_list.json', 'w').write(json.dumps(PHOTO, ensure_ascii=False))
 open('/home/user/tools/gif_list.json', 'w').write(json.dumps({k: v[4] for k, v in EX.items()}))
 print(len(W), 'workouts', len(exercises), 'exercises')
