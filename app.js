@@ -165,6 +165,7 @@ function allExercises() {
   const ids = new Set(own.map(e => e.id));
   return [...own, ...Object.values(LIBMAP).filter(e => !ids.has(e.id))];
 }
+const listEx = () => Object.values(S.exercises).filter(e => !e.hidden); // deleted exercises that past workouts still use are hidden
 const usedCount = () => { const c = {}; S.workouts.forEach(w => w.exercises.forEach(e => c[e.ex] = (c[e.ex] || 0) + 1)); return c; };
 const done = () => S.workouts.filter(w => w.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0));
 
@@ -361,7 +362,7 @@ function pFilters(c = sheetCtx, p = 'p') {
 }
 function pPanel(c = sheetCtx, p = 'p') {
   if (c.f === 'eq') return `<div class="panel"><div class="ptiles">${EQUIP.map(q => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div></div>`;
-  const has = new Set(Object.values(S.exercises).flatMap(e => e.muscles)); // filters list only muscles that have an exercise
+  const has = new Set(listEx().flatMap(e => e.muscles)); // filters list only muscles that have an exercise
   if (c.f === 'm') return `<div class="panel">${MUSCLES.map(([g, l]) => [g, l.filter(([k]) => has.has(k) || c.m === k)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
   return '';
 }
@@ -379,7 +380,7 @@ function exRow(e, sel, act = 'tog') {
 }
 function pickList() {
   const c = sheetCtx, used = usedCount();
-  const mine = filterEx(Object.values(S.exercises), c.q, c.m, c.eq).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
+  const mine = filterEx(listEx(), c.q, c.m, c.eq).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
   const mineIds = new Set(mine.map(e => e.id));
   const lib = []; // the big library is hidden: Kirill adds his own exercises
   const cap = c.q || c.m || c.eq ? 120 : 40;
@@ -594,13 +595,13 @@ let libQ = '';
 const LIBF = {m: '', eq: '', f: ''};
 function vLibrary() {
   setTop('Exercises', {act: `<button class="link" data-a="newex">New</button>`});
-  view.innerHTML = `<input class="search" id="lq" data-in="lq" type="search" placeholder="Search ${Object.keys(S.exercises).length} exercises" value="${esc(libQ)}" autocomplete="off">
+  view.innerHTML = `<input class="search" id="lq" data-in="lq" type="search" placeholder="Search ${listEx().length} exercises" value="${esc(libQ)}" autocomplete="off">
     <div class="filters" id="lfilters">${pFilters(LIBF, 'l')}</div><div id="lfpanel">${pPanel(LIBF, 'l')}</div><div id="llist"></div>`;
   libList();
 }
 function libList() {
   const used = usedCount();
-  const mine = filterEx(Object.values(S.exercises), libQ, LIBF.m, LIBF.eq).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
+  const mine = filterEx(listEx(), libQ, LIBF.m, LIBF.eq).sort((a, b) => (used[b.id] || 0) - (used[a.id] || 0) || a.name.localeCompare(b.name));
   const lib = [];
   const cap = libQ || LIBF.m || LIBF.eq ? 150 : 40;
   $('#llist').innerHTML = (mine.length ? `<div class="sec-title">Your exercises (${mine.length})</div>` + mine.map(e => exRow(e, false, 'openex')).join('') : '')  + (mine.length ? '' : `<div class="empty">No exercises found.</div>`);
@@ -623,6 +624,7 @@ function vExercise(id) {
     if (vals.length > 1) h += `<div class="ins">${bigChart(ch.map(x => x.w.date), vals, weighted ? 'kg' : 'reps')}</div>`;
     h += `<h2>History</h2>` + hist.slice().reverse().map(({w, e}) => `<div class="mus hist"><a class="hhead" href="#summary-${esc(w.id)}"><span class="dot t-${w.type}"></span><span class="ht"><b>${esc(wTitle(w))}</b><small>${fmtLong(w.date)}</small></span><span class="chev">›</span></a>${e.note ? `<p class="small mute" style="margin:0 0 6px;white-space:pre-wrap">${esc(e.note)}</p>` : ''}<table class="htab"><colgroup><col><col><col></colgroup><thead><tr><th>Set</th><th>Weight</th><th>${ex.track === 'time' || e.sets.some(s => s.t != null) ? 'Time' : 'Reps'}</th></tr></thead><tbody>${e.sets.filter(s => filled(s)).map((s, j) => `<tr><td>${j + 1}</td><td>${s.w ? kg(s.w) + ' kg' : '–'}</td><td>${s.t != null ? fmtT(s.t) : s.r ?? (s.x ? 'done' : '–')}</td></tr>`).join('')}</tbody></table></div>`).join('');
   } else h += `<div class="empty">Not done yet.</div>`;
+  if (S.exercises[id] && !ex.hidden) h += `<button class="btn danger" data-a="delexc" data-id="${esc(id)}" style="margin-top:var(--s5)">Delete exercise</button>${hist.length ? `<p class="small mute" style="text-align:center;margin:0">Your past workouts keep it.</p>` : ''}`;
   view.innerHTML = h;
 }
 const deltaNum = d => (d > 0 ? '+' : '') + kg(d);
@@ -748,6 +750,12 @@ document.addEventListener('click', async ev => {
     case 'noimg': c.d.image = null; c.d.frames = null; c.d.libRef = null; c.d.newBlob = null; drawExForm(); break;
     case 'saveex': saveExForm(); break;
     case 'track': c.d.track = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); break;
+    case 'delexc': { const xid = el.dataset.id;
+      if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; break; }
+      if (usedCount()[xid]) S.exercises[xid].hidden = true; // keep it for past workouts, hide it everywhere else
+      else { delete S.exercises[xid]; await store.del('img:' + xid); }
+      (S.removedEx = S.removedEx || []).includes(xid) || S.removedEx.push(xid);
+      await saveNow(); toast('Exercise deleted'); location.hash = '#library'; break; }
     case 'delex': if (el.dataset.sure) { delete S.exercises[c.id]; await store.del('img:' + c.id); await saveNow(); closeSheet(); location.hash = '#library'; } else { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; } break;
     case 'seg': location.hash = '#insights-' + el.dataset.t; break;
     case 'lm': case 'leq': if (el.dataset.a === 'lm') LIBF.m = LIBF.m === el.dataset.m ? '' : el.dataset.m; else LIBF.eq = LIBF.eq === el.dataset.q ? '' : el.dataset.q; LIBF.f = ''; $('#lfilters').innerHTML = pFilters(LIBF, 'l'); $('#lfpanel').innerHTML = ''; libList(); break;
