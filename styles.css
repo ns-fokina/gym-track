@@ -282,3 +282,27 @@ table.sets input{font-size:17px}
 .att{background:#fff;border-radius:10px;overflow:hidden;padding:2px}
 .att img{width:48px;height:48px;display:block;border-radius:8px}
 .att.on{border:2px solid var(--acc);padding:1px}
+
+/* set rows */
+.sets{margin-top:6px}
+.sethead,.setrow{display:grid;grid-template-columns:52px 1fr 1fr 20px;align-items:center;text-align:center}
+.sethead span{font-size:12px;color:var(--mute);font-weight:600;padding:6px 4px;letter-spacing:.02em}
+.setrow{background:var(--card);padding:3px 0}
+.setsw:nth-child(odd) .setrow{background:var(--card2)}
+.setrow .n{font-weight:700;font-size:17px}
+.setrow input{width:100%;max-width:120px;justify-self:center;text-align:center;font-size:17px;border:0;background:transparent;padding:10px 4px;border-radius:8px;color:var(--ink)}
+.setrow input:focus{outline:2px solid var(--acc);background:var(--card)}
+.swipe.setsw{margin:0;border-radius:0}
+/* red layer: full size of the item, only visible while swiping or open */
+.swipe .swdel{inset:0;width:auto;top:0;bottom:0;right:0;border-radius:inherit;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;visibility:hidden}
+.swipe.open .swdel,.swipe.moving .swdel{visibility:visible}
+.setsw .swdel{border-radius:0}
+/* chart: black on white */
+.chartw{background:#fff!important;border-color:#e5e5e5}
+/* insights highlight pictures */
+.insight .thumb{width:44px;height:44px;flex:none}
+.insight > a{flex:none;line-height:0}
+/* tall picker sheet keeps its top in place */
+#sheetbox.tall{height:92vh;padding-top:0}
+.pickhead{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:4px}
+.pickhead .sheethead{position:static}
