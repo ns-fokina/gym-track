@@ -154,6 +154,8 @@ function thumb(ex, cls = 'thumb') {
   if (!f.length) return `<div class="${cls} ph">${window.BODYMAP ? bodySVG(ex.muscles || [], [], 48) : esc((ex.name || '?').slice(0, 1))}</div>`;
   return `<img class="${cls}${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="" loading="lazy">`;
 }
+// a picture that fails to load is retried once, bypassing caches
+document.addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG' || i.dataset.retry || !i.getAttribute('src') || i.src.startsWith('blob:')) return; i.dataset.retry = 1; setTimeout(() => { i.src = i.getAttribute('src').split('?')[0] + '?r=' + Date.now(); }, 400); }, true);
 // Two-frame library images are flipped like a GIF
 let flip = 0;
 setInterval(() => { flip ^= 1; document.querySelectorAll('img.anim').forEach(i => { const f = i.dataset.f.split('|'); i.src = f[flip % f.length]; }); }, 900);
@@ -815,6 +817,8 @@ document.addEventListener('change', async ev => {
   } else if (SEED) { S = JSON.parse(JSON.stringify(SEED)); await saveNow(); }
   // merge in any exercises added to the seed in later app versions
   if (window.SEED?.exercises) for (const [id, ex] of Object.entries(window.SEED.exercises)) if (!S.exercises[id] && !(S.removedEx || []).includes(id)) S.exercises[id] = ex;
+  // a saved copy can point to a picture file that was later replaced (e.g. old .gif drawings): use the app's current picture
+  { let fixed = 0; for (const ex of Object.values(S.exercises)) { const pic = seedPic(ex); if (pic && ex.image && !ex.image.startsWith('idb:') && ex.image !== pic) { ex.image = pic; delete ex.frames; delete ex.libRef; fixed++; } } if (fixed) await saveNow(); }
   if (!S.imgV1) { // give every exercise without a working picture the app's picture for it (same id or same name)
     for (const ex of Object.values(S.exercises)) { const f = frames(ex); if (!f.length || /^https?:/.test(f[0])) { const pic = seedPic(ex); if (pic) { ex.image = pic; delete ex.frames; delete ex.libRef; } } }
     S.imgV1 = true; await saveNow();
