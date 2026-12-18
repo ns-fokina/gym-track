@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gym Track</title>
+<meta name="theme-color" content="#0e1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym Track">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="top"><button id="back" class="icon" aria-label="Back" hidden>&#8249;</button><h1 id="title">Gym Track</h1><div id="topact"></div></header>
+<main id="view"></main>
+<nav id="tabs">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>Workouts</a>
+  <a href="#insights" data-tab="insights"><svg viewBox="0 0 24 24"><path d="M4 20V10h3v10zm6 0V4h3v16zm6 0v-7h3v7z"/></svg>Insights</a>
+  <a href="#library" data-tab="library"><svg viewBox="0 0 24 24"><path d="M2 10h3V7h2v10H5v-3H2zm20 0h-3V7h-2v10h2v-3h3zM8 11h8v2H8z"/></svg>Exercises</a>
+</nav>
+<div id="sheet" hidden><div id="sheetbox"></div></div>
+<div id="toast" hidden></div>
+<script src="data/library.js"></script>
+<script src="data/seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
