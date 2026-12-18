@@ -352,7 +352,8 @@ function pFilters(c = sheetCtx, p = 'p') {
 }
 function pPanel(c = sheetCtx, p = 'p') {
   if (c.f === 'eq') return `<div class="panel"><div class="ptiles">${EQUIP.map(q => `<button class="ptile${c.eq === q ? ' on' : ''}" data-a="${p}eq" data-q="${q}"><span class="eqi">${EQICON[q]}</span><b>${EQNAME[q]}</b></button>`).join('')}</div></div>`;
-  if (c.f === 'm') return `<div class="panel">${MUSCLES.map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
+  const has = new Set(Object.values(S.exercises).flatMap(e => e.muscles)); // filters list only muscles that have an exercise
+  if (c.f === 'm') return `<div class="panel">${MUSCLES.map(([g, l]) => [g, l.filter(([k]) => has.has(k) || c.m === k)]).filter(([, l]) => l.length).map(([g, l]) => `<div class="sec-title">${g}</div><div class="ptiles">${l.map(([k, n]) => mTile(k, n, c.m === k, p + 'm')).join('')}</div>`).join('')}</div>`;
   return '';
 }
 function chips(sel) {
