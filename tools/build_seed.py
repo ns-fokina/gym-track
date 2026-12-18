@@ -234,7 +234,7 @@ PHOTO = {
  'u_rowub': 'seated row (upper back ручки горизонтально).png', 'u_rowvt': 'seated row (вертикальный хват за самый верх).png',
  'u_shpress': 'shoulder press machine.png', 'u_levpress': 'shoulder press.jpg', 'u_tribent': 'single arm triceps pushdown cable.jpg',
  'u_trikick': 'triceps kickbacks cable.jpg', 'u_ropepd': 'triceps rope pushdown.jpg', 'u_tripd': 'tricpes pushdown.jpg',
- 'u_upright': 'upright row dumbbell.jpg', 'u_benchlr': 'подъем ног на скамье.png',
+ 'u_upright': 'upright row dumbbell.jpg', 'u_latpd_c': 'lat pulldown cable.jpg', 'u_benchlr': 'подъем ног на скамье.png',
 }
 exercises = {}
 for k, (name, eq, mus, sec, src) in EX.items():
@@ -245,7 +245,20 @@ assert used <= set(EX), used - set(EX)
 assert not (set(EX) - used), set(EX) - used
 for k in exercises:
     if k == 'u_plank': exercises[k]['track'] = 'time'
-seed = {'v': 1, 'seedRev': 3, 'exercises': exercises, 'workouts': W}
+# Titles: "Upper Body #1" etc., numbered by date per type
+_TN = {'upper': 'Upper Body', 'glutes': 'Glutes', 'legs': 'Legs'}
+for _t in _TN:
+    for _i, _w in enumerate(sorted([w for w in W if w['type'] == _t], key=lambda w: w['date'])): _w['title'] = f"{_TN[_t]} #{_i + 1}"
+# Notes now live on the exercise: combine every distinct note (oldest first), clear workout notes
+_notes = {}
+for _w in sorted(W, key=lambda w: w['date']):
+    for _e in _w['exercises']:
+        n = (_e.get('note') or '').strip()
+        if n and n not in _notes.setdefault(_e['ex'], []): _notes[_e['ex']].append(n)
+        _e['note'] = ''
+for _id, _l in _notes.items():
+    if _id in exercises: exercises[_id]['note'] = '\n'.join(_l)
+seed = {'v': 1, 'seedRev': 4, 'exercises': exercises, 'workouts': W}
 open(out_seed, 'w').write('// Historic workouts transcribed from Hevy (Nov-Dec 2026) and Kirill\'s exercise library\nwindow.SEED = ' + json.dumps(seed, ensure_ascii=False, indent=0).replace('\n', '') + ';\n')
 open('/home/user/tools/photo_list.json', 'w').write(json.dumps(PHOTO, ensure_ascii=False))
 open('/home/user/tools/gif_list.json', 'w').write(json.dumps({k: v[4] for k, v in EX.items()}))
