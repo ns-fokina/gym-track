@@ -119,7 +119,7 @@ function lastPerf(exId, beforeW) {
   }
   return null;
 }
-const setTxt = s => (s.w == null && s.r == null) ? "done" : s.w != null ? `${kg(s.w)} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} reps`;
+const setTxt = s => (!s.w && s.r == null) ? "done" : s.w ? `${kg(s.w)} kg × ${s.r ?? '–'}` : `${s.r ?? '–'} reps`;
 function best(sets) {
   let b = null;
   sets.forEach(s => { if (s.r == null && s.w == null) return; if (!b || (s.w ?? -1) > (b.w ?? -1) || ((s.w ?? -1) === (b.w ?? -1) && (s.r ?? 0) > (b.r ?? 0))) b = s; });
@@ -130,11 +130,22 @@ const volume = w => w.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b +
 const nSets = w => w.exercises.reduce((a, e) => a + e.sets.filter(s => filled(s)).length, 0);
 
 /* front/back muscle map: main muscles red, secondary light red */
-function bodySVG(main = [], sec = [], h = 150) {
+function bodySVG(main = [], sec = [], h = 150, sides = ['front', 'back'], viewBox) {
   const B = window.BODYMAP; if (!B) return '';
-  const fig = (side, ox) => B[side].map(([m, p]) => `<polygon points="${p.map(([x, y]) => `${x + ox},${y}`).join(' ')}" fill="${main.includes(m) ? '#e53935' : sec.includes(m) ? '#f5a3a1' : 'var(--card2)'}" stroke="var(--mute)" stroke-width=".6"/>`).join('')
-    + `<ellipse cx="${50 + ox}" cy="14" rx="9" ry="10.5" fill="var(--card2)" stroke="var(--mute)" stroke-width=".6"/>`;
-  return `<svg class="bodymap" viewBox="0 0 200 205" height="${h}" role="img" aria-label="Muscles worked">${fig('front', 0)}${fig('back', 100)}</svg>`;
+  const fig = (side, ox) => `<ellipse cx="${50 + ox}" cy="14" rx="9" ry="10.5" fill="#dcdcdc" stroke="#444" stroke-width=".7"/>` + B.base.map(p => `<polygon points="${p.map(([x, y]) => `${x + ox},${y}`).join(' ')}" fill="#e4e4e4" stroke="#444" stroke-width=".7"/>`).join('')
+    + B[side].map(([m, p]) => `<polygon points="${p.map(([x, y]) => `${x + ox},${y}`).join(' ')}" fill="${main.includes(m) ? '#e53935' : sec.includes(m) ? '#f5a3a1' : '#cfcfcf'}" stroke="#444" stroke-width=".7"/>`).join('');
+  return `<svg class="bodymap" viewBox="${viewBox || `0 0 ${100 * sides.length} 205`}" height="${h}" role="img" aria-label="Muscles worked">${sides.map((sd, i) => fig(sd, i * 100)).join('')}</svg>`;
+}
+/* round icon zoomed on one muscle, like a muscle-group badge */
+function muscleIcon(m, size = 52) {
+  const B = window.BODYMAP; if (!B) return '';
+  const side = B.front.some(([k]) => k === m) && !['glutes', 'hamstrings', 'lats', 'upper_back', 'lower_back', 'triceps', 'traps'].includes(m) ? 'front' : 'back';
+  const pts = B[side].filter(([k]) => k === m).flatMap(([, p]) => p);
+  if (!pts.length) return `<span class="micon">${bodySVG([], [], size, ['front'])}</span>`;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const r = Math.max(30, (Math.max(...xs) - Math.min(...xs)) * .75, (Math.max(...ys) - Math.min(...ys)) * .75);
+  return `<span class="micon">${bodySVG([m], [], size, [side], `${cx - r} ${cy - r} ${2 * r} ${2 * r}`)}</span>`;
 }
 
 /* ---------- UI plumbing ---------- */
@@ -165,25 +176,48 @@ function render() {
 addEventListener('hashchange', () => { closeSheet(); render(); scrollTo(0, 0); });
 
 /* ---------- Home ---------- */
+const TYPE_MUSCLES = {upper: ['chest', 'shoulders', 'lats', 'upper_back', 'biceps', 'triceps'], glutes: ['glutes', 'abductors'], legs: ['quadriceps', 'hamstrings', 'adductors', 'calves']};
+let calMonth = null; // 'YYYY-MM'
+const ymd = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 function vHome() {
   setTop('Workouts', {act: `<button class="link" data-a="settings">Backup</button>`});
-  const ws = done().reverse();
-  const drafts = S.workouts.filter(w => !w.done);
-  const lastOf = t => ws.find(w => w.type === t);
+  const all = S.workouts.slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const lastOf = t => done().reverse().find(w => w.type === t);
   let h = `<div class="start">` + Object.entries(TYPES).map(([k, t]) => {
     const l = lastOf(k);
-    return `<button class="t-${k}" data-a="new" data-t="${k}"><div class="plus">+</div><div>Add ${t.name.toLowerCase()} workout<span>${l ? `Last: ${fmtD(l.date)} · ${l.exercises.length} exercises` : 'No workouts yet'}</span></div></button>`;
+    return `<button class="t-${k}" data-a="new" data-t="${k}"><div class="mpic">${bodySVG(TYPE_MUSCLES[k], [], 64, k === 'upper' ? ['front', 'back'] : k === 'glutes' ? ['back'] : ['front', 'back'])}</div><div class="plus">+</div><div>${t.name} Workout<span>${l ? `Last: ${fmtD(l.date)} · ${l.exercises.length} exercises` : 'No workouts yet'}</span></div></button>`;
   }).join('') + `</div>`;
-  if (drafts.length) h += `<h2>In progress</h2><div class="list">` + drafts.map(w => wCard(w, '#workout-' + w.id, 'Continue')).join('') + `</div>`;
-  h += `<h2>History</h2>`;
-  if (!ws.length) h += `<div class="empty">No saved workouts yet.</div>`;
-  let month = '';
-  h += `<div class="list">` + ws.map(w => {
-    const m = parseD(w.date).toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
-    const head = m !== month ? `<div class="sec-title">${(month = m)}</div>` : '';
-    return head + wCard(w, '#summary-' + w.id);
-  }).join('') + `</div>`;
+  const open = S.workouts.filter(w => !w.done).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (open.length) h += `<h2>Planned and in progress</h2><div class="list">` + open.map(w => wCard(w, '#workout-' + w.id, w.date > today() ? 'Planned' : 'Continue')).join('') + `</div>`;
+  // calendar
+  const t = today();
+  if (!calMonth) calMonth = t.slice(0, 7);
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const byDay = {}; all.forEach(w => (byDay[w.date] = byDay[w.date] || []).push(w));
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<span></span>';
+  for (let d = 1; d <= days; d++) {
+    const ds = ymd(y, m, d), ws = byDay[ds] || [];
+    const fill = ws.filter(w => w.done).map(w => `var(--${w.type})`), ring = ws.filter(w => !w.done).map(w => `var(--${w.type})`);
+    const bg = fill.length === 1 ? fill[0] : fill.length > 1 ? `linear-gradient(135deg,${fill.map((c, i) => `${c} ${i / fill.length * 100}%,${c} ${(i + 1) / fill.length * 100}%`).join(',')})` : '';
+    cells += `<button class="day${ds === t ? ' today' : ''}${fill.length ? ' has' : ''}" data-a="day" data-d="${ds}" style="${bg ? `background:${bg};` : ''}${ring.length ? `box-shadow:inset 0 0 0 2.5px ${ring[0]};` : ''}" aria-label="${fmtLong(ds)}${ws.length ? ': ' + ws.map(w => TYPES[w.type].name).join(', ') : ''}">${d}</button>`;
+  }
+  const monthName = first.toLocaleDateString('en-GB', {month: 'long', year: 'numeric'});
+  const inMonth = all.filter(w => w.date.startsWith(calMonth) && w.done);
+  h += `<div class="cal"><div class="calhead"><button class="icon" data-a="calm" data-d="-1" aria-label="Previous month">‹</button><b>${monthName}</b><button class="icon" data-a="calm" data-d="1" aria-label="Next month">›</button></div>
+    <div class="calgrid">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => `<i>${d}</i>`).join('')}${cells}</div>
+    <div class="legend">${Object.entries(TYPES).map(([k, tt]) => `<span><i style="background:var(--${k})"></i>${tt.name} (${inMonth.filter(w => w.type === k).length})</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px var(--mute)"></i>Planned</span></div>
+    <p class="small mute" style="margin:8px 0 0">Tap a day to open its workout, log a missed one or plan ahead.</p></div>`;
   view.innerHTML = h;
+}
+function openDay(ds) {
+  const ws = S.workouts.filter(w => w.date === ds);
+  sheetCtx = {kind: 'day', ds};
+  openSheet(`<div class="sheethead"><span></span><b>${fmtLong(ds)}</b><button class="link" data-a="close">Close</button></div>
+    ${ws.length ? `<div class="list">${ws.map(w => wCard(w, (w.done ? '#summary-' : '#workout-') + w.id, w.done ? '' : (ds > today() ? 'Planned' : 'Continue'))).join('')}</div>` : `<p class="mute">No workout on this day.</p>`}
+    <div class="sec-title">${ds > today() ? 'Plan a workout' : 'Add a workout'}</div>
+    <div class="start">${Object.entries(TYPES).map(([k, t]) => `<button class="t-${k}" data-a="new" data-t="${k}" data-d="${ds}" style="min-height:56px;font-size:16px"><div class="plus">+</div><div>${t.name} Workout</div></button>`).join('')}</div>`);
 }
 function wCard(w, href, extra) {
   return `<a class="card" href="${href}"><span class="dot t-${w.type}"></span><div class="wk"><b>${esc(w.title || TYPES[w.type].name)}</b><span class="mute small">${fmtLong(w.date)} · ${w.exercises.length} exercises · ${nSets(w)} sets</span></div>${extra ? `<span class="tag">${extra}</span>` : '<span class="chev">›</span>'}</a>`;
@@ -226,8 +260,8 @@ function exBlock(w, e, i) {
   </section>`;
 }
 function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
-function newWorkout(type) {
-  const w = {id: uid(), type, date: today(), title: TYPES[type].name, exercises: [], done: false, created: Date.now()};
+function newWorkout(type, date) {
+  const w = {id: uid(), type, date: date || today(), title: TYPES[type].name, exercises: [], done: false, created: Date.now()};
   S.workouts.push(w); save();
   location.hash = '#workout-' + w.id;
 }
@@ -346,8 +380,8 @@ function vSummary(id) {
     <div class="big"><div><b>${w.exercises.length}</b><span>exercises</span></div><div><b>${nSets(w)}</b><span>sets</span></div><div><b>${Math.round(volume(w)).toLocaleString('en-GB')}</b><span>kg volume</span></div></div>`;
   // muscle bar
   const tot = order.reduce((a, [, g]) => a + g.sets, 0) || 1;
-  h += `<h2>Muscles trained</h2><div class="bars"><div class="track" style="height:14px">${order.map(([m, g]) => `<span style="width:${g.sets / tot * 100}%;background:${MCOL[m]}"></span>`).join('')}</div></div>`;
-  h += order.map(([m, g]) => `<div class="mus"><h4><span class="dot" style="background:${MCOL[m]}"></span>${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
+  h += `<h2>Muscles trained</h2><div class="ins" style="text-align:center;background:#fff">${bodySVG(order.map(([m]) => m), [], 220)}</div>`;
+  h += order.map(([m, g]) => `<div class="mus"><h4>${muscleIcon(m, 46)}${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
     g.items.map(({ex, sets}) => { const b = best(sets); return `<li><span>${esc(ex.name)}</span><span>${sets.length} × · best ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
   // compared with last
   const cmp = w.exercises.map(e => {
@@ -484,7 +518,7 @@ function vExercise(id) {
   const vals = ch.map(x => weighted ? best(x.e.sets).w : best(x.e.sets).r);
   let h = f.length ? `<img class="hero${f.length > 1 ? ' anim' : ''}" src="${esc(f[0])}" ${f.length > 1 ? `data-f="${esc(f.join('|'))}"` : ''} alt="">` : '';
   h += `<div class="kv"><span class="tag">${esc(EQNAME[ex.equipment] || ex.equipment)}</span>${ex.muscles.map(m => `<span class="tag" style="background:${MCOL[m]};color:#fff">${MNAME[m]}</span>`).join('')}${(ex.secondary || []).map(m => `<span class="tag">${MNAME[m]}</span>`).join('')}${S.exercises[id]?.custom ? '<span class="tag">Custom</span>' : ''}</div>`;
-  h += `<div class="ins" style="text-align:center">${bodySVG(ex.muscles, ex.secondary || [], 190)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
+  h += `<div class="ins" style="text-align:center;background:#fff;color:#333">${bodySVG(ex.muscles, ex.secondary || [], 190)}<div class="legend" style="justify-content:center"><span><i style="background:#e53935"></i>Main</span><span><i style="background:#f5a3a1"></i>Secondary</span></div></div>`;
   if (hist.length) {
     const b = Math.max(...vals);
     h += `<div class="big"><div><b>${hist.length}</b><span>sessions</span></div><div><b>${weighted ? kg(b) : b}</b><span>${weighted ? 'best kg' : 'best reps'}</span></div><div><b>${deltaNum(vals[vals.length - 1] - vals[0])}</b><span>since first</span></div></div>`;
@@ -539,7 +573,9 @@ document.addEventListener('click', async ev => {
   const a = el.dataset.a, r = route(), w = r.name === 'workout' ? getW(r.id) : null;
   const c = sheetCtx;
   switch (a) {
-    case 'new': newWorkout(el.dataset.t); break;
+    case 'new': newWorkout(el.dataset.t, el.dataset.d); break;
+    case 'day': openDay(el.dataset.d); break;
+    case 'calm': { const [cy, cm] = calMonth.split('-').map(Number), dt = new Date(cy, cm - 1 + +el.dataset.d, 1); calMonth = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}`; render(); break; }
     case 'settings': openSettings(); break;
     case 'export': exportData(); break;
     case 'close': closeSheet(); break;
