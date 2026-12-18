@@ -1,14 +1,17 @@
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#f4f5f8,#0e1116);
-  --card:light-dark(#ffffff,#171b22);
-  --card2:light-dark(#eef0f4,#20252e);
-  --ink:light-dark(#10131a,#eef1f6);
-  --mute:light-dark(#646b78,#8d95a3);
-  --line:light-dark(#e2e5eb,#262c36);
-  --acc:#2f7bff;
-  --upper:#2f7bff;--glutes:#ff2e7e;--legs:#ff8a00;
-  --good:#17b26a;--bad:#f04438;
+  /* palette: #aaaaaa #1d1d1d #ffffff #560e0e #ffc8d2 #363131 #eabec2 #ffd6e4 #856873 */
+  --bg:light-dark(#ffffff,#1d1d1d);
+  --card:light-dark(#ffffff,#363131);
+  --card2:light-dark(#ffd6e4,#2a2525);
+  --ink:light-dark(#1d1d1d,#ffffff);
+  --mute:light-dark(#856873,#aaaaaa);
+  --line:light-dark(#eabec2,#4a4242);
+  --acc:light-dark(#560e0e,#ffc8d2);
+  --onacc:light-dark(#ffffff,#1d1d1d);
+  --upper:#f0b2ad;--glutes:#e27589;--legs:#a8a7c8;
+  --upper2:#f2d3c5;--glutes2:#eca1ac;--legs2:#dad4f2;
+  --good:var(--acc);--bad:#560e0e;
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -310,3 +313,23 @@ table.sets input{font-size:17px}
 /* sheet never taller than the visible screen (vh is taller than the visible area on iPhone) */
 #sheetbox{max-height:calc(100% - var(--safe-t) - 16px)}
 .swipe .swdel{inset:1px}
+
+/* ---- palette overrides ---- */
+.btn{color:var(--onacc)}
+.btn.danger{color:light-dark(#560e0e,#eabec2)}
+.chips button.on,.eqs button.on{color:var(--onacc)}
+.start button,.tag.t-upper,.tag.t-glutes,.tag.t-legs,.day.has{color:#1d1d1d}
+.start .plus{background:rgba(255,255,255,.45)!important;color:#1d1d1d}
+.delta.up{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.delta.down{color:var(--mute);background:var(--card2)}
+.swdel{background:#560e0e!important;color:#fff}
+#toast{background:#1d1d1d;color:#fff;border:1px solid #4a4242}
+.ptile.on,.mtile.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+/* ---- compact home so the calendar fits on one screen ---- */
+.start{gap:8px}
+.start button{min-height:58px;padding:8px 12px;font-size:17px;border-radius:16px;gap:12px}
+.start .mpic{width:44px;height:44px;border-radius:10px}
+.start .plus{width:34px;height:34px;font-size:22px}
+.cal .day{aspect-ratio:auto;height:40px;width:40px;justify-self:center;font-size:15px}
+.calgrid{gap:3px}
+.cal{margin:10px 0;padding:10px 12px}
