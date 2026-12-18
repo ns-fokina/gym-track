@@ -386,7 +386,7 @@ async function saveExForm() {
 function vSummary(id) {
   const w = getW(id);
   if (!w) { location.hash = '#home'; return; }
-  setTop(w.title || TYPES[w.type].name, {back: '#home', act: `<button class="link" data-a="editw">Edit</button>`});
+  setTop(w.title || TYPES[w.type].name, {back: '#home', act: `<button class="link more" data-a="wmenu" aria-label="Workout options">•••</button>`});
   const groups = {};
   w.exercises.forEach(e => {
     const ex = getEx(e.ex), sets = e.sets.filter(s => filled(s));
@@ -614,7 +614,7 @@ document.addEventListener('click', async ev => {
     case 'export': exportData(); break;
     case 'close': closeSheet(); break;
     case 'savew': saveWorkout(w); break;
-    case 'editw': { const ww = getW(r.id); location.hash = '#workout-' + ww.id; break; }
+    case 'editw': { closeSheet(); const ww = getW(r.id); location.hash = '#workout-' + ww.id; break; }
     case 'delw': if (el.dataset.sure) { S.workouts = S.workouts.filter(x => x !== w); await saveNow(); location.hash = '#home'; } else { el.dataset.sure = 1; el.textContent = 'Tap again to delete'; } break;
     case 'copyprev': {
       const prev = done().filter(x => x.type === w.type && x.id !== w.id).pop();
@@ -624,6 +624,29 @@ document.addEventListener('click', async ev => {
     case 'pick': openPicker(w); break;
     case 'addset': { const e = w.exercises[+el.dataset.i], l = e.sets[e.sets.length - 1]; e.sets.push({w: l?.w ?? null, r: l?.r ?? null, ...(l?.t != null ? {t: l.t} : {})}); save(); const y = scrollY; render(); scrollTo(0, y); break; }
     case 'delset': { const e = w.exercises[+el.dataset.i]; e.sets.splice(+el.dataset.j, 1); save(); const y = scrollY; render(); scrollTo(0, y); break; }
+    case 'wmenu': {
+      const ww = getW(r.id);
+      sheetCtx = {kind: 'wmenu', id: ww.id};
+      openSheet(`<div class="sheethead"><span></span><b>${esc(ww.title || TYPES[ww.type].name)}</b><button class="link" data-a="close">Close</button></div>
+        <button class="btn sec" data-a="dupw">Duplicate</button>
+        <button class="btn sec" data-a="editw" style="margin-top:8px">Edit</button>`);
+      break;
+    }
+    case 'dupw': {
+      const ww = getW(sheetCtx.id);
+      openSheet(`<div class="sheethead"><button class="link" data-a="wmenu">Back</button><b>Duplicate workout</b><span style="min-width:40px"></span></div>
+        <label class="f" for="dupdate">Date for the copy</label><input class="inp" id="dupdate" type="date" value="${today()}">
+        <button class="btn" data-a="dupgo" style="margin-top:14px">Duplicate ${esc(fmtD(ww.date))} workout</button>`);
+      break;
+    }
+    case 'dupgo': {
+      const src = getW(sheetCtx.id), d = $('#dupdate').value || today();
+      const nw = {id: uid(), type: src.type, date: d, title: src.title, done: false, created: Date.now(),
+        exercises: src.exercises.map(e => ({ex: e.ex, note: e.note || '', sets: e.sets.map(s => ({w: s.w ?? null, r: s.r ?? null, ...(s.t != null ? {t: s.t} : {}), ...(s.x ? {x: true} : {})}))}))};
+      S.workouts.push(nw); await saveNow(); closeSheet();
+      location.hash = '#workout-' + nw.id; toast('Copy created. Change anything, then Save.');
+      break;
+    }
     case 'exmenu': {
       const i = +el.dataset.i;
       sheetCtx = {kind: 'exmenu', i};
