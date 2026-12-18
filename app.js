@@ -195,8 +195,7 @@ function vHome() {
   const all = S.workouts.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const lastOf = t => done().reverse().find(w => w.type === t);
   let h = `<div class="start">` + Object.entries(TYPES).map(([k, t]) => {
-    const l = lastOf(k);
-    return `<button class="t-${k}" data-a="new" data-t="${k}"><div class="mpic">${bodySVG(TYPE_MUSCLES[k], [], 64, k === 'upper' ? ['front', 'back'] : k === 'glutes' ? ['back'] : ['front', 'back'])}</div><div class="plus">+</div><div>${t.name} Workout<span>${l ? `Last: ${fmtD(l.date)} · ${l.exercises.length} exercises` : 'No workouts yet'}</span></div></button>`;
+    return `<button class="t-${k}" data-a="new" data-t="${k}"><div class="mpic"><img src="img/muscles/${{upper: 'lats', glutes: 'glutes', legs: 'hamstrings'}[k]}.png" alt=""></div><div class="plus">+</div><div>${t.name} Workout</div></button>`;
   }).join('') + `</div>`;
   const open = S.workouts.filter(w => !w.done).sort((a, b) => a.date < b.date ? -1 : 1);
   if (open.length) h += `<h2>Planned and in progress</h2><div class="list">` + open.map(w => wCard(w, '#workout-' + w.id, w.date > today() ? 'Planned' : 'Continue')).join('') + `</div>`;
@@ -240,12 +239,7 @@ function vWorkout(id) {
   const w = getW(id);
   if (!w) { location.hash = '#home'; return; }
   setTop(`${TYPES[w.type].name}`, {back: w.done ? '#summary-' + w.id : '#home', act: `<button class="link" data-a="savew">Save</button>`});
-  const prev = done().filter(x => x.type === w.type && x.id !== w.id).pop();
   let h = `<div class="wmeta"><input id="wtitle" data-in="wtitle" value="${esc(w.title)}" aria-label="Workout name"><input id="wdate" type="date" data-in="wdate" value="${esc(w.date)}" aria-label="Date"></div>`;
-  if (!w.exercises.length) {
-    h += `<div class="card"><p class="mute" style="margin:0 0 10px">Add exercises from the library, or start from your last ${TYPES[w.type].name.toLowerCase()} workout and change the weights.</p>`
-      + (prev ? `<button class="btn sec" data-a="copyprev">Repeat ${esc(fmtD(prev.date))} workout (${prev.exercises.length} exercises)</button>` : '') + `</div>`;
-  }
   h += w.exercises.map((e, i) => exBlock(w, e, i)).join('');
   h += `<button class="btn" data-a="pick" style="margin-top:14px">+ Add exercise</button>`;
   h += `<button class="btn sec" data-a="savew" style="margin-top:10px">Save workout</button>`;
@@ -259,8 +253,8 @@ function exBlock(w, e, i) {
   const ph = lp ? lp.e.sets.filter(s => filled(s)) : [];
   return `<section class="ex" data-i="${i}">
     <div class="exhead">${thumb(ex)}<a class="name" href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><button class="more" data-a="exmenu" data-i="${i}" aria-label="Exercise options">•••</button></div>
-    <div class="nrow"><span class="nic" title="Exercise note, shown every time">${ICON_EXNOTE}</span><textarea class="note" rows="1" data-in="exnote" data-id="${esc(ex.id)}" placeholder="Exercise note (shown every time)">${esc(ex.note || '')}</textarea></div>
-    <div class="nrow"><span class="nic" title="Note for this workout only">${ICON_NOTE}</span><textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Note for this workout">${esc(e.note || '')}</textarea></div>
+    <div class="nrow"><span class="nic" title="Exercise note, shown every time">${ICON_EXNOTE}</span><textarea class="note" rows="1" data-in="exnote" data-id="${esc(ex.id)}" placeholder="Exercise note">${esc(ex.note || '')}</textarea></div>
+    <div class="nrow"><span class="nic" title="Note for this workout only">${ICON_NOTE}</span><textarea class="note" rows="1" data-in="note" data-i="${i}" placeholder="Workout note">${esc(e.note || '')}</textarea></div>
     ${lp ? `<div class="last">Last time, ${esc(fmtD(lp.w.date))}: ${esc(ph.map(setTxt).join(' · '))}</div>` : ''}
     <table class="sets"><thead><tr><th>SET</th><th>KG</th><th>${ex.track === 'time' ? 'TIME' : 'REPS'}</th><th></th></tr></thead><tbody>
     ${e.sets.map((s, j) => `<tr><td class="n">${j + 1}</td>
@@ -400,7 +394,7 @@ function vSummary(id) {
   });
   const order = Object.entries(groups); // in the order the muscles were first trained
   let h = `<p class="mute" style="margin:4px 0 0"><span class="tag t-${w.type}">${TYPES[w.type].name}</span> ${fmtLong(w.date)}</p>`;
-  h += `<h2>Muscles trained</h2><div class="mtiles">` + order.map(([m, g], k) => `<button class="mtile${k ? '' : ' on'}" data-a="msel" data-m="${m}">${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : muscleIcon(m, 90)}<b>${MNAME[m]}</b><span>${g.sets} sets</span></button>`).join('') + `</div>`;
+  h += `<h2>Muscles trained</h2><div class="mtiles">` + order.map(([m, g], k) => `<button class="mtile${k ? '' : ' on'}" data-a="msel" data-m="${m}">${MPIC.has(m) ? `<img src="img/muscles/${m}.png" alt="">` : muscleIcon(m, 90)}<b>${MNAME[m]}</b><span>${g.items.length} exercise${g.items.length > 1 ? 's' : ''}</span></button>`).join('') + `</div>`;
   h += order.map(([m, g], k) => `<div class="mus mpanel" data-m="${m}"${k ? ' hidden' : ''}><h4>${MNAME[m]}<span class="cnt">${g.items.length} exercise${g.items.length > 1 ? 's' : ''} · ${g.sets} sets</span></h4><ul>` +
     g.items.map(({ex, sets}) => { const b = best(sets); return `<li class="exli"><a href="#exercise-${esc(ex.id)}">${thumb(ex)}</a><a href="#exercise-${esc(ex.id)}">${esc(ex.name)}</a><span>${sets.length} × ${b ? esc(setTxt(b)) : '–'}</span></li>`; }).join('') + `</ul></div>`).join('');
   // compared with last time: best weight only

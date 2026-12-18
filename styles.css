@@ -206,3 +206,7 @@ textarea.inp{resize:vertical;min-height:70px;font:inherit}
 .mtile.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .mus li.exli{grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px}
 .mus li.exli .thumb{width:44px;height:44px}
+
+.nrow .note{background:transparent;border:1px solid var(--line)}
+.start .mpic{width:64px;height:64px}
+.start .mpic img{width:100%;height:100%;object-fit:cover;display:block}
