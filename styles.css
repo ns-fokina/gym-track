@@ -288,3 +288,10 @@ svg .hit{cursor:pointer}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));background:#1d1d1d;color:#fff;border:1px solid #4a4242;padding:10px var(--s4);border-radius:var(--r-md);z-index:60;font-size:14px}
 .wmeta + .btn,.wmeta + .swipe{margin-top:var(--s5)}
 .panel > .sec-title:first-child{margin-top:0}
+/* "same" = grey; empty heatmap cells = very light grey */
+:root{--same:light-dark(#7a7a7a,#b5b5b5);--empty:light-dark(#f3f3f3,#2b2b2b)}
+.delta.flat{color:var(--same);background:color-mix(in srgb,var(--same) 16%,transparent)}
+/* set rows: the field fits inside its row, focus ring drawn inside */
+.setrow{padding:0;min-height:44px}
+.setrow input{padding:6px var(--s1);height:38px;margin:3px 0}
+.setrow input:focus{outline:2px solid var(--acc);outline-offset:-2px}
