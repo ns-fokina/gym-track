@@ -629,9 +629,9 @@ function vExercise(id) {
 }
 const deltaNum = d => (d > 0 ? '+' : '') + kg(d);
 function bigChart(dates, vals, unit) {
-  const W = Math.min(680, view.clientWidth - 60), H = 150, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, L = 34;
-  const x = i => L + 6 + i / (vals.length - 1) * (W - L - 34), y = v => H - 22 - (v - mn) / r * (H - 40);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Best ${unit} per session">
+  const W = Math.min(680, view.clientWidth - 60), H = 176, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1, L = 34;
+  const x = i => L + 6 + i / (vals.length - 1) * (W - L - 34), y = v => H - 24 - (v - mn) / r * (H - 70); // room above the top point for the value bubble
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="overflow:visible" role="img" aria-label="Best ${unit} per session">
     <text x="0" y="${y(mx) + 4}" font-size="11" fill="var(--mute)">${kg(mx)}</text><text x="0" y="${y(mn) + 4}" font-size="11" fill="var(--mute)">${kg(mn)}</text>
     <polyline points="${vals.map((v, i) => `${x(i)},${y(v)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
     ${vals.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acc)"/><circle class="hit" data-a="dot" data-x="${x(i)}" data-y="${y(v)}" data-t="${esc(fmtD(dates[i]))}: ${kg(v)} ${unit}" cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/>`).join('')}
@@ -737,7 +737,7 @@ document.addEventListener('click', async ev => {
     case 'dot': { const svg = el.ownerSVGElement, g = svg.querySelector('.tip'), t = g.querySelector('text'), rc = g.querySelector('rect');
       svg.querySelectorAll('.hit').forEach(h => h.setAttribute('fill', 'transparent')); el.setAttribute('fill', 'color-mix(in srgb,var(--acc) 25%,transparent)');
       t.textContent = el.dataset.t; g.style.display = ''; const bw = t.getComputedTextLength() + 14, W = svg.viewBox.baseVal.width;
-      let x = +el.dataset.x - bw / 2; x = Math.max(0, Math.min(W - bw, x)); const y = Math.max(0, +el.dataset.y - 32);
+      let x = +el.dataset.x - bw / 2; x = Math.max(30, Math.min(W - bw - 2, x)); const y = Math.max(2, +el.dataset.y - 40);
       rc.setAttribute('x', x); rc.setAttribute('y', y); rc.setAttribute('width', bw); t.setAttribute('x', x + 7); t.setAttribute('y', y + 15); break; }
     case 'msel': view.querySelectorAll('.mtile').forEach(t => t.classList.toggle('on', t === el)); view.querySelectorAll('.mpanel').forEach(p => p.hidden = p.dataset.m !== el.dataset.m); break;
     case 'tog': { const id = el.dataset.id, k = c.sel.indexOf(id); k < 0 ? c.sel.push(id) : c.sel.splice(k, 1); pickList(); break; }
